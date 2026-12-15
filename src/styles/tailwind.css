@@ -1,0 +1,71 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource/noto-sans-devanagari/400.css';
+@import '@fontsource/noto-sans-devanagari/600.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens (frontend design, "Design tokens" table, navy palette). */
+@theme {
+  --font-sans: 'Inter Variable', 'Noto Sans Devanagari', system-ui, sans-serif;
+
+  --color-primary: #1e3a5f;
+  --color-primary-hover: #152b47;
+  --color-primary-tint: #e3e9f1;
+  --color-ink: #0f172a;
+  --color-muted: #475569;
+  --color-border: #e2e8f0;
+  --color-canvas: #f8fafc;
+  --color-danger: #b42318;
+  --color-danger-tint: #fdecea;
+  --color-success: #3f7d58;
+  --color-success-strong: #2f5e42;
+
+  --color-table-available: #3f7d58;
+  --color-table-occupied: #a86a1e;
+  --color-table-reserved: #3b5b8c;
+  --color-table-cleaning: #8a8f98;
+
+  --color-kds-screen: #1b2430;
+  --color-kds-card: #243042;
+  --color-kds-text: #e2e8f0;
+  --color-kds-start: #2e4a6b;
+  --color-kds-ready: #355e4b;
+  --color-age-fresh: #64748b;
+  --color-age-warn: #b08a4a;
+  --color-age-late: #a0524b;
+  --color-age-fresh-strong: #475569;
+  --color-age-warn-strong: #7d5f22;
+  --color-age-late-strong: #8b3f39;
+
+  --radius-card: 8px;
+  --radius-input: 6px;
+
+  --breakpoint-tablet: 768px;
+  --breakpoint-pos: 1366px;
+
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 20px;
+  --text-xl: 24px;
+  --text-2xl: 32px;
+}
+
+@layer base {
+  html { color: var(--color-ink); background: var(--color-canvas); -webkit-tap-highlight-color: transparent; }
+  body { font-size: 14px; }
+  :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  [data-pos] { font-size: 16px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+/* Sonner's rich colours fall just under WCAG AA (4.5:1) for small text; darker inks keep the same hues. */
+:root [data-sonner-toaster][data-sonner-theme='light'] {
+  --success-text: #065f46;
+  --info-text: #1e40af;
+  --warning-text: #92400e;
+  --error-text: #991b1b;
+}
