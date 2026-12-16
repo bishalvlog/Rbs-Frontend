@@ -8,12 +8,20 @@ import type { KitchenStationDto, OutletSettingsDto } from '@/api/types';
 import { DataTable } from '@/shared/components/DataTable';
 import { FormDialog } from '@/shared/components/FormDialog';
 import { FormField, FormGrid, SwitchField } from '@/shared/components/FormField';
+import { ImageCropDialog } from '@/shared/components/ImageCropDialog';
 import { notify, showProblem } from '@/shared/components/ProblemToast';
 import { Button } from '@/shared/components/ui/button';
 import { Input, Textarea } from '@/shared/components/ui/input';
 import { Card, CardHeader } from '@/shared/components/ui/misc';
 import { applyServerErrors } from '@/shared/lib/formErrors';
-import { apiAssetUrl, IMAGE_TYPES, MAX_IMAGE_BYTES, type OutletImageKind } from '@/shared/lib/outletImages';
+import {
+  apiAssetUrl,
+  IMAGE_OUTPUT,
+  IMAGE_TYPES,
+  MAX_IMAGE_BYTES,
+  MAX_ORIGINAL_BYTES,
+  type OutletImageKind,
+} from '@/shared/lib/outletImages';
 import { blankToNull } from '@/shared/lib/validation';
 import { adminApi, type OutletInput, type OutletSettingsInput, type StationInput } from '../api';
 import { useAdminMutation, useStations } from '../hooks';
@@ -142,12 +150,17 @@ export function Branding({ settings }: { settings: OutletSettingsDto }) {
   return (
     <Card className="p-4" aria-label={t('Branding')}>
       <div className="tablet:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] grid gap-4">
-        <ImageSlot kind="logo" url={settings.logoUrl} label={t('Logo')} hint={t('Square works best, up to 1 MB')} />
+        <ImageSlot
+          kind="logo"
+          url={settings.logoUrl}
+          label={t('Logo')}
+          hint={t('Square; you crop it before it is uploaded')}
+        />
         <ImageSlot
           kind="banner"
           url={settings.bannerUrl}
           label={t('Banner')}
-          hint={t('Wide picture, about 1600 × 600, up to 3 MB')}
+          hint={t('Wide 8:3 picture; you crop it before it is uploaded')}
         />
       </div>
     </Card>
@@ -170,15 +183,22 @@ function ImageSlot({
   const upload = useAdminMutation((file: File) => adminApi.uploadImage(kind, file), qk.settings);
   const remove = useAdminMutation(() => adminApi.deleteImage(kind), qk.settings);
   const src = apiAssetUrl(url);
+  // the picked picture waiting in the cropper; it is only uploaded once cropped
+  const [picked, setPicked] = useState<File | null>(null);
 
-  const onPick = async (file: File | undefined) => {
+  const onPick = (file: File | undefined) => {
     if (input.current) input.current.value = '';
     if (!file) return;
     if (!IMAGE_TYPES.split(',').includes(file.type))
       return void notify.warning(t('Upload a PNG, JPEG or WebP picture.'));
-    if (file.size > MAX_IMAGE_BYTES[kind]) return void notify.warning(t('The picture is too large.'), hint);
+    if (file.size > MAX_ORIGINAL_BYTES)
+      return void notify.warning(t('The picture is too large.'), t('Choose a picture up to 25 MB.'));
+    setPicked(file);
+  };
+  const onCropped = async (file: File) => {
     try {
       await upload.mutateAsync(file);
+      setPicked(null);
       notify.success(t('{{name}} saved', { name: label }));
     } catch (err) {
       showProblem(err);
@@ -215,7 +235,17 @@ function ImageSlot({
         type="file"
         accept={IMAGE_TYPES}
         className="hidden"
-        onChange={(e) => void onPick(e.target.files?.[0])}
+        onChange={(e) => onPick(e.target.files?.[0])}
+      />
+      <ImageCropDialog
+        file={picked}
+        title={kind === 'logo' ? t('Crop the logo') : t('Crop the banner')}
+        output={IMAGE_OUTPUT[kind]}
+        allowEmpty={kind === 'logo'}
+        maxBytes={MAX_IMAGE_BYTES[kind]}
+        name={kind}
+        onCancel={() => setPicked(null)}
+        onConfirm={onCropped}
       />
       <div className="flex gap-2">
         <Button
@@ -305,6 +335,7 @@ function StationDialog({ station, onClose }: { station?: KitchenStationDto; onCl
       title={station ? t('Edit kitchen station') : t('New kitchen station')}
       size="md"
       pending={save.isPending}
+      unchanged={!!station && !form.formState.isDirty}
       onSubmit={(ev) => void submit(ev)}
       onClose={onClose}
     >

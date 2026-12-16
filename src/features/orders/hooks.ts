@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { get, set } from 'idb-keyval';
+import { useHubFallback } from '@/api/polling';
 import { isProblem } from '@/api/problem';
 import { qk } from '@/api/queryKeys';
 import type { MenuCategoryDto, OrderDto, OrderItemDto } from '@/api/types';
@@ -36,8 +37,15 @@ export function useMenu() {
 export const useOrder = (id: number) =>
   useQuery({ queryKey: qk.orders.detail(id), queryFn: () => ordersApi.get(id), enabled: id > 0 });
 
-export const useOrders = (filter: { status?: string; type?: string }) =>
-  useQuery({ queryKey: qk.orders.list(filter), queryFn: () => ordersApi.list(filter), refetchInterval: 30_000 });
+/**
+ * Order lists: changes to dine-in and takeaway orders raise TableStatusChanged, which refreshes these lists, so the
+ * 30-second poll runs only while the tables hub is down. A new takeaway order is not pushed (OrderService.OpenAsync
+ * notifies only when there is a table), so a 2-minute safety poll stays on while live.
+ */
+export function useOrders(filter: { status?: string; type?: string }) {
+  const live = useHubFallback('tables', 30_000, 2 * 60_000);
+  return useQuery({ queryKey: qk.orders.list(filter), queryFn: () => ordersApi.list(filter), ...live });
+}
 
 const pendingFromCart = (lines: CartLine[], order: OrderDto): OrderItemDto[] =>
   lines.map((l, i) => ({
@@ -146,7 +154,8 @@ export function useRequestBill(orderId: number) {
     onSuccess: (order) => {
       qc.setQueryData(qk.orders.detail(orderId), order);
       void qc.invalidateQueries({ queryKey: qk.tables.all });
-      void qc.invalidateQueries({ queryKey: qk.orders.all });
+      // the lists only: the detail was just set from the response
+      void qc.invalidateQueries({ queryKey: [...qk.orders.all, 'list'] });
     },
   });
 }
@@ -157,7 +166,9 @@ export function useGenerateSingleBill(orderId: number) {
   return useMutation({
     mutationFn: (rowVersion: string) => ordersApi.generateBill(orderId, rowVersion),
     onSettled: () => {
-      void qc.invalidateQueries({ queryKey: qk.orders.all });
+      void qc.invalidateQueries({ queryKey: [...qk.orders.all, 'list'] });
+      void qc.invalidateQueries({ queryKey: qk.orders.detail(orderId) });
+      void qc.invalidateQueries({ queryKey: [...qk.bills.all, 'list'] });
       void qc.invalidateQueries({ queryKey: qk.tables.all });
     },
   });
@@ -168,7 +179,8 @@ export function useCancelOrder(orderId: number) {
   return useMutation({
     mutationFn: (reason: string) => ordersApi.cancel(orderId, reason),
     onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: qk.orders.all });
+      void qc.invalidateQueries({ queryKey: [...qk.orders.all, 'list'] });
+      void qc.invalidateQueries({ queryKey: qk.orders.detail(orderId) });
       void qc.invalidateQueries({ queryKey: qk.tables.all });
     },
   });
@@ -178,7 +190,7 @@ export function useOpenOrder() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ordersApi.open,
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.orders.all }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...qk.orders.all, 'list'] }),
   });
 }
 

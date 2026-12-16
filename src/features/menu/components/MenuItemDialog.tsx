@@ -13,7 +13,12 @@ import { useActiveStations, useSaveItem, useTaxes } from '../hooks';
 import { menuItemSchema, type MenuItemForm } from '../schemas';
 
 /** Add or edit a menu item (FR-MNU-01): code, price, tax, kitchen station, veg flag, service charge and image. */
-export function MenuItemDialog({ item, categories, defaultCategoryId, onClose }: {
+export function MenuItemDialog({
+  item,
+  categories,
+  defaultCategoryId,
+  onClose,
+}: {
   item?: MenuItemDto;
   categories: MenuCategoryDto[];
   defaultCategoryId?: number;
@@ -68,7 +73,7 @@ export function MenuItemDialog({ item, categories, defaultCategoryId, onClose }:
       control={form.control}
       name={name}
       render={({ field }) => (
-        <label className="flex min-h-11 items-center justify-between gap-3 rounded-[6px] border border-border px-3">
+        <label className="border-border flex min-h-11 items-center justify-between gap-3 rounded-[6px] border px-3">
           <span className="text-sm">{label}</span>
           <Switch checked={field.value} onCheckedChange={field.onChange} />
         </label>
@@ -81,38 +86,72 @@ export function MenuItemDialog({ item, categories, defaultCategoryId, onClose }:
       <DialogContent size="lg" sheet title={item ? t('Edit menu item') : t('New menu item')}>
         <form onSubmit={(ev) => void submit(ev)} noValidate>
           <FormGrid>
-            <FormField label={t('Name')} error={msg(e.name?.message)}><Input {...form.register('name')} /></FormField>
-            <FormField label={t('Code')} hint={t('Typed at the POS for quick entry')} error={msg(e.code?.message)}><Input className="uppercase" {...form.register('code')} /></FormField>
+            <FormField label={t('Name')} error={msg(e.name?.message)}>
+              <Input {...form.register('name')} />
+            </FormField>
+            <FormField label={t('Code')} hint={t('Typed at the POS for quick entry')} error={msg(e.code?.message)}>
+              <Input className="uppercase" {...form.register('code')} />
+            </FormField>
             <FormField label={t('Category')} error={msg(e.categoryId?.message)}>
               <Select {...form.register('categoryId', { valueAsNumber: true })}>
-                {categories.map((c) => <option key={c.categoryId} value={c.categoryId}>{c.name}</option>)}
+                {categories.map((c) => (
+                  <option key={c.categoryId} value={c.categoryId}>
+                    {c.name}
+                  </option>
+                ))}
               </Select>
             </FormField>
             <FormField label={t('Price (Rs)')} hint={t('Before VAT and service charge')} error={msg(e.price?.message)}>
-              <Input inputMode="decimal" type="number" step="0.01" min="0" {...form.register('price', { valueAsNumber: true })} />
+              <Input
+                inputMode="decimal"
+                type="number"
+                step="0.01"
+                min="0"
+                {...form.register('price', { valueAsNumber: true })}
+              />
             </FormField>
             <FormField label={t('Tax')} hint={t('Most items carry VAT; choose exempt only for non-taxable goods')}>
               <Select {...form.register('taxId')}>
                 <option value="">{t('VAT exempt')}</option>
-                {(taxes.data ?? []).filter((x) => x.isActive).map((x) => <option key={x.taxId} value={x.taxId}>{x.name} ({x.rate}%)</option>)}
+                {(taxes.data ?? [])
+                  .filter((x) => x.isActive)
+                  .map((x) => (
+                    <option key={x.taxId} value={x.taxId}>
+                      {x.name} ({x.rate}%)
+                    </option>
+                  ))}
               </Select>
             </FormField>
             <FormField label={t('Kitchen station')} error={msg(e.kitchenStationId?.message)}>
               <Select {...form.register('kitchenStationId', { valueAsNumber: true })}>
                 <option value={0}>{t('Choose…')}</option>
-                {(stations.data ?? []).map((s) => <option key={s.kitchenStationId} value={s.kitchenStationId}>{s.name}</option>)}
+                {(stations.data ?? []).map((s) => (
+                  <option key={s.kitchenStationId} value={s.kitchenStationId}>
+                    {s.name}
+                  </option>
+                ))}
               </Select>
             </FormField>
-            <FormField label={t('Description')} className="tablet:col-span-2" error={msg(e.description?.message)}><Textarea maxLength={500} {...form.register('description')} /></FormField>
-            <FormField label={t('Image address')} error={msg(e.imageUrl?.message)}><Input type="url" placeholder="https://" {...form.register('imageUrl')} /></FormField>
-            <FormField label={t('Sort order')} error={msg(e.sortOrder?.message)}><Input type="number" min="0" {...form.register('sortOrder', { valueAsNumber: true })} /></FormField>
+            <FormField label={t('Description')} className="tablet:col-span-2" error={msg(e.description?.message)}>
+              <Textarea maxLength={500} {...form.register('description')} />
+            </FormField>
+            <FormField label={t('Image address')} error={msg(e.imageUrl?.message)}>
+              <Input type="url" placeholder="https://" {...form.register('imageUrl')} />
+            </FormField>
+            <FormField label={t('Sort order')} error={msg(e.sortOrder?.message)}>
+              <Input type="number" min="0" {...form.register('sortOrder', { valueAsNumber: true })} />
+            </FormField>
             {toggle('isVeg', t('Vegetarian'))}
             {toggle('isServiceChargeable', t('Service charge applies'))}
             {toggle('isAvailable', t('Available to order'))}
           </FormGrid>
           <DialogFooter>
-            <Button variant="secondary" onClick={onClose}>{t('Cancel')}</Button>
-            <Button type="submit" loading={save.isPending}>{t('Save')}</Button>
+            <Button variant="secondary" onClick={onClose}>
+              {t('Cancel')}
+            </Button>
+            <Button type="submit" loading={save.isPending} disabled={!!item && !form.formState.isDirty}>
+              {t('Save')}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

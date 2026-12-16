@@ -15,6 +15,7 @@ export function useOutletSettings() {
   return useQuery({
     queryKey: qk.settings,
     enabled: signedIn,
+    // kept at 10 minutes (not the 30-minute reference time): the POS previews totals with these VAT and service rates
     staleTime: 10 * 60_000,
     queryFn: async () => {
       const { outletId, user } = useAuthStore.getState();

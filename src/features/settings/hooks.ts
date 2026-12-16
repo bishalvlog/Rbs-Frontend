@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { REFERENCE_STALE_MS } from '@/api/polling';
 import { toProblem } from '@/api/problem';
 import { qk } from '@/api/queryKeys';
 import { useAuthStore } from '@/stores/authStore';
@@ -25,14 +26,14 @@ export async function loadLayout(): Promise<LayoutState> {
 /** The layout is saved per outlet on the server, so the cache is per outlet: switching outlet loads its own layout. */
 const layoutKey = (outletId: number | null) => [...qk.layoutSettings, outletId] as const;
 
-/** Navigation and report-list layout for every signed-in user (5 minute cache). */
+/** Navigation and report-list layout for every signed-in user; saving it here refreshes the cache at once. */
 export function useLayoutSettings() {
   const signedIn = useAuthStore((s) => !!s.user);
   const outletId = useAuthStore((s) => s.outletId);
   return useQuery({
     queryKey: layoutKey(outletId),
     queryFn: loadLayout,
-    staleTime: 5 * 60_000,
+    staleTime: REFERENCE_STALE_MS,
     retry: false,
     enabled: signedIn,
   });

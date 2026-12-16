@@ -134,6 +134,7 @@ function PrinterDialog({ printer, onClose }: { printer?: PrinterDto; onClose: ()
     <FormDialog
       title={printer ? t('Edit printer') : t('New printer')}
       pending={save.isPending}
+      unchanged={!!printer && !form.formState.isDirty}
       onSubmit={(ev) => void submit(ev)}
       onClose={onClose}
     >

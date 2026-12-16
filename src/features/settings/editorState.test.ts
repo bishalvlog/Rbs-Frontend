@@ -1,4 +1,5 @@
 import {
+  layoutProblem,
   moveRow,
   sameRows,
   toEditorRows,
@@ -70,5 +71,30 @@ describe('editor state', () => {
       { key: 'x', label: '', hidden: false, section: 'Money' },
       { key: 'y', label: '', hidden: false, section: 'Service' },
     ]);
+  });
+});
+
+describe('layoutProblem (SaveLayoutSettingsRequestValidator)', () => {
+  it('accepts a normal layout', () => {
+    expect(layoutProblem(rows, { labelMax: 40, navKeys: true })).toBeNull();
+  });
+  it('limits labels after trimming', () => {
+    const long = updateRow(rows, 'a', { label: `  ${'x'.repeat(40)}  ` });
+    expect(layoutProblem(long, { labelMax: 40 })).toBeNull();
+    expect(layoutProblem(updateRow(rows, 'a', { label: 'x'.repeat(41) }), { labelMax: 40 })).toBe(
+      'A custom name is too long.',
+    );
+  });
+  it('rejects duplicate keys (any case), too many entries and bad menu keys', () => {
+    expect(layoutProblem([...rows, { key: 'A', label: '', hidden: false }], { labelMax: 40 })).toBe(
+      'Each key may appear only once.',
+    );
+    const many = Array.from({ length: 51 }, (_, i) => ({ key: `k${i}`, label: '', hidden: false }));
+    expect(layoutProblem(many, { labelMax: 40 })).toBe('The list may have at most 50 entries.');
+    expect(layoutProblem([{ key: 'Bad.Key', label: '', hidden: false }], { labelMax: 40, navKeys: true })).toBe(
+      'A menu key is not in the allowed format.',
+    );
+    // report keys are not checked against the menu key format
+    expect(layoutProblem([{ key: 'Bad.Key', label: '', hidden: false }], { labelMax: 60 })).toBeNull();
   });
 });

@@ -9,7 +9,7 @@ import { Button } from '@/shared/components/ui/button';
 import { Dialog, DialogContent, DialogFooter } from '@/shared/components/ui/dialog';
 import { Input, Textarea } from '@/shared/components/ui/input';
 import { useSaveCustomer } from '../hooks';
-import { customerSchema, type CustomerForm } from '../schemas';
+import { CUSTOMER_LIMITS, customerSchema, type CustomerForm } from '../schemas';
 
 export function CustomerFormDialog({ customer, onClose }: { customer?: CustomerDto; onClose: () => void }) {
   const { t } = useTranslation();
@@ -32,7 +32,8 @@ export function CustomerFormDialog({ customer, onClose }: { customer?: CustomerD
       notify.success(t('Customer saved'));
       onClose();
     } catch (err) {
-      if (isProblem(err) && err.status === 400) Object.entries(fieldErrors(err)).forEach(([k, m]) => form.setError(k as keyof CustomerForm, { message: m }));
+      if (isProblem(err) && err.status === 400)
+        Object.entries(fieldErrors(err)).forEach(([k, m]) => form.setError(k as keyof CustomerForm, { message: m }));
       else showProblem(err);
     }
   });
@@ -41,16 +42,32 @@ export function CustomerFormDialog({ customer, onClose }: { customer?: CustomerD
       <DialogContent size="lg" title={customer ? t('Edit customer') : t('New customer')}>
         <form onSubmit={(ev) => void submit(ev)} noValidate>
           <FormGrid>
-            <FormField label={t('Full name')} error={e.fullName && t(e.fullName.message!)}><Input {...form.register('fullName')} /></FormField>
-            <FormField label={t('Phone')} error={e.phone && t(e.phone.message!)}><Input inputMode="tel" {...form.register('phone')} /></FormField>
-            <FormField label={t('Email')} error={e.email && t(e.email.message!)}><Input type="email" {...form.register('email')} /></FormField>
-            <FormField label={t('PAN')} error={e.panNo && t(e.panNo.message!)}><Input inputMode="numeric" maxLength={9} {...form.register('panNo')} /></FormField>
-            <FormField label={t('Date of birth')}><Input type="date" {...form.register('dateOfBirth')} /></FormField>
-            <FormField label={t('Address')} className="tablet:col-span-2"><Textarea {...form.register('address')} /></FormField>
+            <FormField label={t('Full name')} error={e.fullName && t(e.fullName.message!)}>
+              <Input maxLength={CUSTOMER_LIMITS.fullName} {...form.register('fullName')} />
+            </FormField>
+            <FormField label={t('Phone')} error={e.phone && t(e.phone.message!)}>
+              <Input inputMode="tel" {...form.register('phone')} />
+            </FormField>
+            <FormField label={t('Email')} error={e.email && t(e.email.message!)}>
+              <Input type="email" {...form.register('email')} />
+            </FormField>
+            <FormField label={t('PAN')} error={e.panNo && t(e.panNo.message!)}>
+              <Input inputMode="numeric" maxLength={9} {...form.register('panNo')} />
+            </FormField>
+            <FormField label={t('Date of birth')} error={e.dateOfBirth && t(e.dateOfBirth.message!)}>
+              <Input type="date" {...form.register('dateOfBirth')} />
+            </FormField>
+            <FormField label={t('Address')} className="tablet:col-span-2" error={e.address && t(e.address.message!)}>
+              <Textarea maxLength={CUSTOMER_LIMITS.address} {...form.register('address')} />
+            </FormField>
           </FormGrid>
           <DialogFooter>
-            <Button variant="secondary" onClick={onClose}>{t('Cancel')}</Button>
-            <Button type="submit" loading={save.isPending}>{t('Save')}</Button>
+            <Button variant="secondary" onClick={onClose}>
+              {t('Cancel')}
+            </Button>
+            <Button type="submit" loading={save.isPending} disabled={!!customer && !form.formState.isDirty}>
+              {t('Save')}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

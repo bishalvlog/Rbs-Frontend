@@ -104,6 +104,7 @@ function StaffDialog({ staff, onClose }: { staff?: StaffDto; onClose: () => void
     <FormDialog
       title={staff ? t('Edit staff member') : t('New staff member')}
       pending={save.isPending}
+      unchanged={!!staff && !form.formState.isDirty}
       onSubmit={(ev) => void submit(ev)}
       onClose={onClose}
     >

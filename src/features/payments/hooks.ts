@@ -22,10 +22,12 @@ export function useAddPayment(billId: number) {
     onSuccess: (bill) => {
       attempt.current = null;
       qc.setQueryData(qk.bills.detail(billId), bill);
-      void qc.invalidateQueries({ queryKey: qk.bills.all });
+      // the lists, not the bill just set from the response (that would refetch it at once)
+      void qc.invalidateQueries({ queryKey: [...qk.bills.all, 'list'] });
       void qc.invalidateQueries({ queryKey: qk.shifts.all });
       void qc.invalidateQueries({ queryKey: qk.tables.all });
-      void qc.invalidateQueries({ queryKey: qk.orders.all });
+      void qc.invalidateQueries({ queryKey: [...qk.orders.all, 'list'] });
+      void qc.invalidateQueries({ queryKey: qk.orders.detail(bill.orderId) });
     },
   });
 }
@@ -35,12 +37,16 @@ export function useRefund(billId: number) {
   const qc = useQueryClient();
   const key = useRef(newId());
   return useMutation({
-    mutationFn: (body: { amount: number; reason: string; method?: PaymentMethod | null; referenceNo?: string | null }) =>
-      withOverride((h) => paymentsApi.refund(billId, body, key.current, h)),
+    mutationFn: (body: {
+      amount: number;
+      reason: string;
+      method?: PaymentMethod | null;
+      referenceNo?: string | null;
+    }) => withOverride((h) => paymentsApi.refund(billId, body, key.current, h)),
     onSuccess: (bill) => {
       key.current = newId();
       qc.setQueryData(qk.bills.detail(billId), bill);
-      void qc.invalidateQueries({ queryKey: qk.bills.all });
+      void qc.invalidateQueries({ queryKey: [...qk.bills.all, 'list'] });
       void qc.invalidateQueries({ queryKey: qk.shifts.all });
     },
   });

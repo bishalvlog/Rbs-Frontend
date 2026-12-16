@@ -35,7 +35,15 @@ export function SupplierDialog({ supplier, onClose }: { supplier?: SupplierDto; 
     try {
       await save.mutateAsync({
         id: supplier?.supplierId,
-        body: { ...v, name: v.name.trim(), contactPerson: blank(v.contactPerson), phone: blank(v.phone), email: blank(v.email), panVatNo: blank(v.panVatNo), address: blank(v.address) },
+        body: {
+          ...v,
+          name: v.name.trim(),
+          contactPerson: blank(v.contactPerson),
+          phone: blank(v.phone),
+          email: blank(v.email),
+          panVatNo: blank(v.panVatNo),
+          address: blank(v.address),
+        },
       });
       notify.success(t('Supplier saved'));
       onClose();
@@ -48,7 +56,7 @@ export function SupplierDialog({ supplier, onClose }: { supplier?: SupplierDto; 
       control={form.control}
       name={name}
       render={({ field }) => (
-        <label className="flex min-h-11 items-center justify-between rounded-[6px] border border-border px-3 text-sm">
+        <label className="border-border flex min-h-11 items-center justify-between rounded-[6px] border px-3 text-sm">
           {label}
           <Switch checked={field.value} onCheckedChange={field.onChange} />
         </label>
@@ -60,18 +68,34 @@ export function SupplierDialog({ supplier, onClose }: { supplier?: SupplierDto; 
       <DialogContent size="lg" title={supplier ? t('Edit supplier') : t('New supplier')}>
         <form onSubmit={(ev) => void submit(ev)} noValidate>
           <FormGrid>
-            <FormField label={t('Name')} error={msg(e.name?.message)}><Input {...form.register('name')} /></FormField>
-            <FormField label={t('Contact person')} error={msg(e.contactPerson?.message)}><Input {...form.register('contactPerson')} /></FormField>
-            <FormField label={t('Phone')} error={msg(e.phone?.message)}><Input inputMode="tel" {...form.register('phone')} /></FormField>
-            <FormField label={t('Email')} error={msg(e.email?.message)}><Input type="email" {...form.register('email')} /></FormField>
-            <FormField label={t('PAN/VAT number')} error={msg(e.panVatNo?.message)}><Input inputMode="numeric" maxLength={9} {...form.register('panVatNo')} /></FormField>
-            <FormField label={t('Address')} error={msg(e.address?.message)}><Textarea {...form.register('address')} /></FormField>
+            <FormField label={t('Name')} error={msg(e.name?.message)}>
+              <Input {...form.register('name')} />
+            </FormField>
+            <FormField label={t('Contact person')} error={msg(e.contactPerson?.message)}>
+              <Input {...form.register('contactPerson')} />
+            </FormField>
+            <FormField label={t('Phone')} error={msg(e.phone?.message)}>
+              <Input inputMode="tel" {...form.register('phone')} />
+            </FormField>
+            <FormField label={t('Email')} error={msg(e.email?.message)}>
+              <Input type="email" {...form.register('email')} />
+            </FormField>
+            <FormField label={t('PAN/VAT number')} error={msg(e.panVatNo?.message)}>
+              <Input inputMode="numeric" maxLength={9} {...form.register('panVatNo')} />
+            </FormField>
+            <FormField label={t('Address')} error={msg(e.address?.message)}>
+              <Textarea {...form.register('address')} />
+            </FormField>
             {toggle('isActive', t('Active'))}
             {toggle('allOutlets', t('Shared with all outlets'))}
           </FormGrid>
           <DialogFooter>
-            <Button variant="secondary" onClick={onClose}>{t('Cancel')}</Button>
-            <Button type="submit" loading={save.isPending}>{t('Save')}</Button>
+            <Button variant="secondary" onClick={onClose}>
+              {t('Cancel')}
+            </Button>
+            <Button type="submit" loading={save.isPending} disabled={!!supplier && !form.formState.isDirty}>
+              {t('Save')}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

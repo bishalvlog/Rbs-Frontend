@@ -28,10 +28,15 @@ export function formatMoney(value: DecimalInput | null | undefined, opts: MoneyF
   return text;
 }
 
-/** Parses user input such as "1,200.50" into a decimal string, or null when invalid. */
-export function parseMoney(input: string): string | null {
+/**
+ * Parses user input such as "1,200.50" into a decimal string, or null when invalid. Cash counts and amounts cannot be
+ * negative (OpenShiftRequestValidator, CloseShiftRequestValidator: GreaterThanOrEqualTo(0)), so a minus sign is
+ * rejected unless `allowNegative` is set.
+ */
+export function parseMoney(input: string, opts: { allowNegative?: boolean } = {}): string | null {
   const cleaned = input.replace(/[,\s]/g, '').replace(/^Rs/i, '');
-  if (!/^-?\d+(\.\d{0,2})?$/.test(cleaned)) return null;
+  const pattern = opts.allowNegative ? /^-?\d+(\.\d{0,2})?$/ : /^\d+(\.\d{0,2})?$/;
+  if (!pattern.test(cleaned)) return null;
   return dec(cleaned).toFixed(2);
 }
 

@@ -15,3 +15,12 @@ export const outletImageUrl = (outletId: number, kind: OutletImageKind) =>
 
 export const IMAGE_TYPES = 'image/png,image/jpeg,image/webp';
 export const MAX_IMAGE_BYTES: Record<OutletImageKind, number> = { logo: 1024 * 1024, banner: 3 * 1024 * 1024 };
+
+/** Largest original the cropper opens: it is resized before upload, so camera photos are fine. */
+export const MAX_ORIGINAL_BYTES = 25 * 1024 * 1024;
+
+/** The size every outlet picture is cropped and resized to: a square logo and a wide 8:3 banner. */
+export const IMAGE_OUTPUT: Record<OutletImageKind, { width: number; height: number }> = {
+  logo: { width: 512, height: 512 },
+  banner: { width: 1600, height: 600 },
+};

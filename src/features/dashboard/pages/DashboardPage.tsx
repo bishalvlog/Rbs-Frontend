@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { Money } from '@/shared/components/Money';
 import { PageHeader } from '@/shared/components/PageHeader';
 import { ErrorState, LoadingState } from '@/shared/components/StatusPages';
+import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Card, CardHeader } from '@/shared/components/ui/misc';
 import { dec } from '@/shared/lib/decimal';
-import { formatBs, todayIso, toBs, validIsoDate } from '@/shared/lib/dates';
+import { formatBs, localTime, todayIso, toBs, validIsoDate } from '@/shared/lib/dates';
 import { formatQty } from '@/shared/lib/money';
 import { BarList } from '@/shared/components/BarList';
 import { HourlyChart } from '../components/HourlyChart';
@@ -35,14 +36,30 @@ export function Component() {
         title={t('Dashboard')}
         description={`${formatBs(toBs(`${date}T12:00:00Z`))} BS · ${date} AD`}
         actions={
-          <Input
-            type="date"
-            aria-label={t('Date')}
-            value={date}
-            max={todayIso()}
-            onChange={(e) => validIsoDate(e.target.value) && setParams({ date: e.target.value })}
-            className="w-44"
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            {q.dataUpdatedAt > 0 && (
+              <span className="text-muted text-xs" aria-live="polite">
+                {t('Updated {{time}}', { time: localTime(new Date(q.dataUpdatedAt)) })}
+              </span>
+            )}
+            <Button
+              variant="secondary"
+              onClick={() => void q.refetch()}
+              disabled={q.isFetching}
+              aria-label={t('Refresh')}
+            >
+              <RefreshCw className={q.isFetching ? 'animate-spin' : undefined} aria-hidden />
+              <span className="tablet:inline hidden">{t('Refresh')}</span>
+            </Button>
+            <Input
+              type="date"
+              aria-label={t('Date')}
+              value={date}
+              max={todayIso()}
+              onChange={(e) => validIsoDate(e.target.value) && setParams({ date: e.target.value })}
+              className="w-44"
+            />
+          </div>
         }
       />
       {q.isLoading ? (

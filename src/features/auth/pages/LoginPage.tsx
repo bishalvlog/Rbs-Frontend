@@ -10,6 +10,7 @@ import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { Checkbox } from '@/shared/components/ui/misc';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
+import { useSingleFlight } from '@/shared/hooks';
 import { localDateTime } from '@/shared/lib/dates';
 import { outletImageUrl } from '@/shared/lib/outletImages';
 import { safeNext } from '@/shared/lib/redirect';
@@ -35,6 +36,7 @@ export function Component() {
   const logo = brandOutletId != null && !missing.logo ? outletImageUrl(brandOutletId, 'logo') : null;
   const banner = brandOutletId != null && !missing.banner ? outletImageUrl(brandOutletId, 'banner') : null;
   const login = useLogin();
+  const once = useSingleFlight();
   const [show, setShow] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const form = useForm<LoginForm>({
@@ -51,16 +53,19 @@ export function Component() {
 
   if (user) return <Navigate to={next ?? homePath(user)} replace />;
 
-  const onSubmit = form.handleSubmit(async (values) => {
-    setProblem(null);
-    try {
-      await login.mutateAsync(values);
-      goHome();
-    } catch (e) {
-      if (isProblem(e)) setProblem(e);
-      form.setValue('password', '');
-    }
-  });
+  // validated locally first (nothing is sent with an empty or over-long field); one sign-in at a time
+  const onSubmit = form.handleSubmit((values) =>
+    once(async () => {
+      setProblem(null);
+      try {
+        await login.mutateAsync(values);
+        goHome();
+      } catch (e) {
+        if (isProblem(e)) setProblem(e);
+        form.setValue('password', '');
+      }
+    }),
+  );
 
   const errorText = problem
     ? problem.status === 423 && problem.lockoutEnd

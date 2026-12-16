@@ -43,7 +43,8 @@ export function Component() {
   const billable = !!o?.items.some((i) => i.status !== 'Void' && i.status !== 'Pending');
 
   const confirm = async (choice: SplitChoice) => {
-    if (!o) return;
+    // one generate per press: invoice numbers come from the server and must not be requested twice
+    if (!o || generate.isPending) return;
     try {
       const bills = await generate.mutateAsync({ orderId: o.orderId, rowVersion: o.rowVersion, ...choice });
       setSplitting(false);

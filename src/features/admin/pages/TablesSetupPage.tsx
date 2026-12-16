@@ -142,6 +142,7 @@ function TableDialog({
     <FormDialog
       title={table ? t('Edit table') : t('New table')}
       pending={save.isPending}
+      unchanged={!!table && !form.formState.isDirty}
       onSubmit={(ev) => void submit(ev)}
       onClose={onClose}
     >

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Bell, BellOff, House, UserRound } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
+import { hubFallbackInterval, REFERENCE_STALE_MS } from '@/api/polling';
 import { toProblem } from '@/api/problem';
 import { qk } from '@/api/queryKeys';
 import { useHubStore } from '@/api/signalr';
@@ -70,11 +71,15 @@ export function Component() {
   const leaveTo = home !== '/kitchen' ? home : canTables ? '/tables' : null;
 
   useKitchenHub(station);
-  const stations = useQuery({ queryKey: qk.stations, queryFn: kitchenApi.stations, staleTime: 10 * 60_000 });
+  const stations = useQuery({
+    queryKey: qk.activeStations,
+    queryFn: kitchenApi.stations,
+    staleTime: REFERENCE_STALE_MS,
+  });
   const board = useQuery({
     queryKey: key,
     queryFn: () => kitchenApi.board(station),
-    refetchInterval: live ? false : 15_000,
+    refetchInterval: hubFallbackInterval(live, 15_000),
   });
 
   /** Optimistic: the card moves at once; a failure puts it back with a toast. */

@@ -167,7 +167,13 @@ function OpenShiftForm({ onOpened }: { onOpened: () => void }) {
           onChange={(e) => setCash(e.target.value)}
           className="text-right text-lg tabular-nums"
           aria-invalid={amount === null}
+          aria-describedby={amount === null ? 'opening-cash-err' : undefined}
         />
+        {amount === null && (
+          <p id="opening-cash-err" className="text-danger text-xs">
+            {t('Enter an amount of 0 or more, with at most 2 decimals')}
+          </p>
+        )}
         <NumericKeypad value={cash} onChange={setCash} allowDecimal label={t('Opening cash')} />
         <Button
           size="lg"
@@ -316,7 +322,13 @@ function CloseShiftDialog({ shift, onClose }: { shift: ShiftDto; onClose: () => 
                       onFocus={() => setActive(l.method)}
                       onChange={(e) => setCounted((c) => ({ ...c, [l.method]: e.target.value }))}
                       className="mt-1 text-right tabular-nums"
+                      aria-invalid={value !== '' && parsed === null}
                     />
+                    {value !== '' && parsed === null && (
+                      <p className="text-danger mt-1 text-right text-xs">
+                        {t('Enter an amount of 0 or more, with at most 2 decimals')}
+                      </p>
+                    )}
                     {diff && (
                       <p className={`mt-1 text-right text-sm ${diff.isNegative() ? 'text-danger' : 'text-muted'}`}>
                         {t('Difference')} <Money value={diff} signed />

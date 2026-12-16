@@ -43,6 +43,10 @@ interface CartState {
   othersFor: (userId: number, orderId: number) => Cart[];
 }
 
+/** AddItemsRequestValidator (backend Features/Orders/OrderDtos.cs:41-54): quantity 1 to 999 per line. */
+export const MAX_LINE_QUANTITY = 999;
+const capQty = (q: number) => Math.min(q, MAX_LINE_QUANTITY);
+
 const touch = (cart: Cart, lines: CartLine[]): Cart => ({ ...cart, lines, updatedAt: new Date().toISOString() });
 
 export const useCartStore = create<CartState>()(
@@ -63,14 +67,14 @@ export const useCartStore = create<CartState>()(
         add: (userId, orderId, item, quantity = 1) =>
           update(userId, orderId, (lines) => {
             const same = lines.find((l) => l.menuItemId === item.menuItemId && l.note === '');
-            if (same) return lines.map((l) => (l === same ? { ...l, quantity: l.quantity + quantity } : l));
-            return [...lines, { ...item, clientLineId: newId(), quantity, note: '' }];
+            if (same) return lines.map((l) => (l === same ? { ...l, quantity: capQty(l.quantity + quantity) } : l));
+            return [...lines, { ...item, clientLineId: newId(), quantity: capQty(quantity), note: '' }];
           }),
         setQuantity: (userId, orderId, id, quantity) =>
           update(userId, orderId, (lines) =>
             quantity <= 0
               ? lines.filter((l) => l.clientLineId !== id)
-              : lines.map((l) => (l.clientLineId === id ? { ...l, quantity } : l)),
+              : lines.map((l) => (l.clientLineId === id ? { ...l, quantity: capQty(quantity) } : l)),
           ),
         setNote: (userId, orderId, id, note) =>
           update(userId, orderId, (lines) => lines.map((l) => (l.clientLineId === id ? { ...l, note } : l))),

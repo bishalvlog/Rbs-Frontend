@@ -14,7 +14,7 @@ import { cn } from '@/shared/lib/cn';
 import { dec } from '@/shared/lib/decimal';
 import { useOfflineStore } from '@/stores/offlineStore';
 import { useAddPayment } from '../hooks';
-import { tenderSchema } from '../schemas';
+import { MONEY_PATTERN, PAYMENT_LIMITS, tenderSchema } from '../schemas';
 
 const ICONS: Record<PaymentMethod, typeof Banknote> = {
   Cash: Banknote,
@@ -77,7 +77,7 @@ export function TenderPanel({ bill, onSettled }: { bill: BillDto; onSettled: (bi
   );
   const parsed = schema.safeParse({ amount, tendered, reference });
   const errors = parsed.success ? {} : Object.fromEntries(parsed.error.issues.map((i) => [i.path[0], i.message]));
-  const change = method === 'Cash' && /^\d+(\.\d{1,2})?$/.test(tendered) && amount ? changeDue(tendered, amount) : null;
+  const change = method === 'Cash' && MONEY_PATTERN.test(tendered) && amount ? changeDue(tendered, amount) : null;
   const settles = dec(amount || '0').eq(bill.balance);
   const needsCustomer = method === 'Credit' && !bill.customerId;
   // never two payments from one press: F8 can repeat before the pending state renders (QA-7)
@@ -183,10 +183,12 @@ export function TenderPanel({ bill, onSettled }: { bill: BillDto; onSettled: (bi
             <Input
               id="pay-ref"
               value={reference}
-              maxLength={100}
+              maxLength={PAYMENT_LIMITS.reference}
               onChange={(e) => setReference(e.target.value)}
               autoComplete="off"
+              aria-invalid={!!reference && !!errors.reference}
             />
+            {reference && errors.reference && <p className="text-danger text-xs">{t(errors.reference)}</p>}
             <p className="text-muted text-xs">{t('Approval or transaction ID only, never card numbers.')}</p>
           </div>
         ) : null}

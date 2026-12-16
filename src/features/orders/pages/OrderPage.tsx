@@ -14,7 +14,7 @@ import { StatusBadge } from '@/shared/components/StatusBadge';
 import { Button } from '@/shared/components/ui/button';
 import { Dialog, DialogContent } from '@/shared/components/ui/dialog';
 import { Perm } from '@/shared/constants/permissions';
-import { useHotkeys } from '@/shared/hooks';
+import { useHotkeys, useSingleFlight } from '@/shared/hooks';
 import { useOutletSettings } from '@/shared/hooks/useOutletSettings';
 import { dec } from '@/shared/lib/decimal';
 import { formatQty } from '@/shared/lib/money';
@@ -37,6 +37,7 @@ import {
   useVoidItem,
 } from '../hooks';
 import { usePosStore } from '../posStore';
+import { cartProblem } from '../schemas';
 
 const EMPTY: CartLine[] = [];
 
@@ -142,7 +143,12 @@ export function Component() {
   const canSend = lines.length > 0 || hasPending;
   const open = o?.status === 'Open';
 
+  const once = useSingleFlight();
+
   const send = async () => {
+    if (sendKot.isPending) return;
+    const problem = cartProblem(lines);
+    if (problem) return notify.warning(t(problem));
     try {
       const res = await sendKot.mutateAsync(lines);
       // only the lines that were sent: a line added while the request ran stays in the cart
@@ -159,16 +165,20 @@ export function Component() {
     }
   };
 
-  const makeBill = async () => {
-    if (!o || !canBill || !open || sendKot.isPending) return;
-    if (lines.length || hasPending) return notify.warning(t('Send or remove the unsent items first.'));
-    try {
-      const bills = await generateBill.mutateAsync(o.rowVersion);
-      navigate(`/billing/${bills[0]!.billId}`);
-    } catch (e) {
-      showProblem(e);
-    }
-  };
+  // F4 can repeat before the pending state renders: one bill request per press, and none when nothing can be billed
+  const makeBill = () =>
+    once(async () => {
+      if (!o || !canBill || !open || sendKot.isPending || generateBill.isPending) return;
+      if (lines.length || hasPending) return notify.warning(t('Send or remove the unsent items first.'));
+      if (!o.items.some((i) => i.status !== 'Void' && i.quantity > i.billedQuantity))
+        return notify.warning(t('There is nothing left to bill on this order.'));
+      try {
+        const bills = await generateBill.mutateAsync(o.rowVersion);
+        navigate(`/billing/${bills[0]!.billId}`);
+      } catch (e) {
+        showProblem(e);
+      }
+    });
 
   useHotkeys({ F4: () => void makeBill(), Escape: () => setSheetOpen(false) });
 

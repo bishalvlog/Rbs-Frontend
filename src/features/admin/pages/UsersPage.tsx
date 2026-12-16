@@ -277,6 +277,7 @@ function EditUserDialog({ user, isSelf, onClose }: { user: UserDto; isSelf: bool
     <FormDialog
       title={t('Edit {{name}}', { name: user.username })}
       pending={save.isPending}
+      unchanged={!form.formState.isDirty}
       onSubmit={(ev) => void submit(ev)}
       onClose={onClose}
     >

@@ -11,8 +11,9 @@ import { Tabs, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { useOutletSettings } from '@/shared/hooks/useOutletSettings';
 import { discountPreview } from '../discountPreview';
 import { useApplyDiscount, useDiscountSchemes } from '../hooks';
+import { BILL_LIMITS, checkDiscount, type DiscountKind } from '../schemas';
 
-type Kind = 'Percentage' | 'FlatAmount' | 'Scheme' | 'Coupon';
+type Kind = DiscountKind;
 
 /**
  * Discount (FR-BIL-05, gaps I4 and I5): percentage or flat, a scheme or a coupon code, on the bill or on chosen items,
@@ -54,10 +55,19 @@ export function DiscountDialog({ bill, onClose }: { bill: BillDto; onClose: () =
     });
   }, [kind, value, scheme, scope, items, bill, redeem, pointValue]);
 
-  const valid =
-    (kind === 'Coupon' ? coupon.trim().length > 0 : kind === 'Scheme' ? !!scheme : redeem > 0 || Number(value) > 0) &&
-    (kind !== 'Percentage' || Number(value) <= 100) &&
-    (scope === 'Bill' || items.length > 0 || kind === 'Coupon');
+  // checked here first: a request the API would reject (over 100%, no items, long coupon) never leaves the browser
+  const check = checkDiscount({
+    kind,
+    value,
+    coupon,
+    hasScheme: !!scheme,
+    scope,
+    itemCount: items.length,
+    redeem,
+  });
+  const valid = check.valid;
+  // a coupon is a scheme by code: it is sent on the whole bill and an item scheme picks its own lines
+  const sendScope = kind === 'Coupon' ? 'Bill' : scope;
 
   const discountedItems = bill.items.filter((i) => i.discountAmount > 0).map((i) => i.billItemId);
   const hasBillDiscount = bill.billDiscountAmount > 0 || bill.loyaltyPointsRedeemed > 0;
@@ -89,14 +99,15 @@ export function DiscountDialog({ bill, onClose }: { bill: BillDto; onClose: () =
   };
 
   const submit = async () => {
+    if (!valid || apply.isPending) return;
     try {
       await apply.mutateAsync({
-        scope,
+        scope: sendScope,
         discountId: kind === 'Scheme' ? Number(schemeId) : null,
         couponCode: kind === 'Coupon' ? coupon.trim() : null,
         discountType: kind === 'Percentage' || kind === 'FlatAmount' ? kind : null,
         value: kind === 'Percentage' || kind === 'FlatAmount' ? Number(value) || 0 : null,
-        billItemIds: scope === 'Items' ? items : null,
+        billItemIds: sendScope === 'Items' ? items : null,
         redeemPoints: redeem,
         rowVersion: bill.rowVersion,
       });
@@ -127,7 +138,19 @@ export function DiscountDialog({ bill, onClose }: { bill: BillDto; onClose: () =
             {(kind === 'Percentage' || kind === 'FlatAmount') && (
               <div className="space-y-1">
                 <Label htmlFor="disc-value">{kind === 'Percentage' ? t('Percent') : t('Amount (Rs)')}</Label>
-                <Input id="disc-value" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />
+                <Input
+                  id="disc-value"
+                  inputMode="decimal"
+                  value={value}
+                  onChange={(e) => setValue(e.target.value)}
+                  aria-invalid={!!check.errors.value}
+                  aria-describedby={check.errors.value ? 'disc-value-err' : undefined}
+                />
+                {check.errors.value && (
+                  <p id="disc-value-err" className="text-danger text-xs">
+                    {t(check.errors.value)}
+                  </p>
+                )}
                 <div className="flex gap-2 pt-1">
                   {(kind === 'Percentage' ? [5, 10, 15, 20] : [50, 100, 200, 500]).map((v) => (
                     <Button key={v} size="sm" variant="secondary" onClick={() => setValue(String(v))}>
@@ -164,9 +187,12 @@ export function DiscountDialog({ bill, onClose }: { bill: BillDto; onClose: () =
                 <Input
                   id="disc-coupon"
                   value={coupon}
+                  maxLength={BILL_LIMITS.couponCode}
                   onChange={(e) => setCoupon(e.target.value.toUpperCase())}
                   autoComplete="off"
+                  aria-invalid={!!check.errors.coupon}
                 />
+                {check.errors.coupon && <p className="text-danger text-xs">{t(check.errors.coupon)}</p>}
               </div>
             )}
             {kind !== 'Coupon' && (
@@ -188,6 +214,9 @@ export function DiscountDialog({ bill, onClose }: { bill: BillDto; onClose: () =
                     {t('Chosen items')}
                   </Button>
                 </div>
+                {scope === 'Items' && check.errors.items && (
+                  <p className="text-danger text-xs">{t(check.errors.items)}</p>
+                )}
                 {scope === 'Items' && (
                   <ul className="max-h-48 space-y-1 overflow-y-auto">
                     {bill.items.map((i) => (

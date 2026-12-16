@@ -10,7 +10,7 @@ import { Input, Select } from '@/shared/components/ui/input';
 import { Badge, Card, Switch } from '@/shared/components/ui/misc';
 import { cn } from '@/shared/lib/cn';
 import type { NavSection } from '../api';
-import { moveRow, sameRows, updateRow, type EditorRow } from '../editorState';
+import { layoutProblem, moveRow, sameRows, updateRow, type EditorRow } from '../editorState';
 import { layoutUnavailable } from '../hooks';
 
 export interface RowInfo {
@@ -68,6 +68,8 @@ export function LayoutEditor({
   const [announcement, setAnnouncement] = useState('');
   const [focus, setFocus] = useState<{ key: string; dir: 'up' | 'down' } | null>(null);
   const dirty = !sameRows(rows, initial);
+  // checked here first, so a layout the server would reject is never sent; Save stays off while nothing changed
+  const problem = layoutProblem(rows, { labelMax, navKeys: !!sections });
 
   useEffect(() => {
     if (!focus) return;
@@ -98,6 +100,7 @@ export function LayoutEditor({
   };
 
   const save = async () => {
+    if (!dirty || problem || pending) return;
     setUnavailable(false);
     try {
       const saved = await onSave(rows);
@@ -139,7 +142,7 @@ export function LayoutEditor({
               <RotateCcw />
               {t('Reset to default')}
             </Button>
-            <Button onClick={() => void save()} loading={pending} disabled={!dirty}>
+            <Button onClick={() => void save()} loading={pending} disabled={!dirty || !!problem}>
               {t('Save')}
             </Button>
           </>
@@ -150,6 +153,11 @@ export function LayoutEditor({
           <Badge tone="warning" role="status">
             {t('Unsaved changes')}
           </Badge>
+        )}
+        {dirty && problem && (
+          <p role="alert" className="text-danger text-sm">
+            {t(problem)}
+          </p>
         )}
         {unavailable && (
           <div

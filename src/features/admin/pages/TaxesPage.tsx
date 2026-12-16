@@ -98,6 +98,7 @@ function TaxDialog({ tax, onClose }: { tax?: TaxDto; onClose: () => void }) {
     <FormDialog
       title={tax ? t('Edit tax rate') : t('New tax rate')}
       pending={save.isPending}
+      unchanged={!!tax && !form.formState.isDirty}
       onSubmit={(ev) => void submit(ev)}
       onClose={onClose}
     >

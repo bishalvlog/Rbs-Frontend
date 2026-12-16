@@ -67,3 +67,24 @@ export function sameRows(a: readonly EditorRow[], b: readonly EditorRow[]): bool
     })
   );
 }
+
+/** SaveLayoutSettingsRequestValidator (backend Features/Outlets/LayoutSettingsDtos.cs:37-80). */
+export const LAYOUT_MAX_ENTRIES = 50;
+export const NAV_KEY_PATTERN = /^[a-z0-9][a-z0-9_-]{0,39}$/;
+
+/**
+ * Why the server would reject this layout (an i18n key), or null when it can be saved: at most 50 entries, each key
+ * once (case-insensitive), labels at most `labelMax` characters after trimming and, for the menu, keys in the
+ * server's key format. Unknown report keys cannot happen here: the rows come from the server's report catalog.
+ */
+export function layoutProblem(
+  rows: readonly EditorRow[],
+  opts: { labelMax: number; navKeys?: boolean },
+): string | null {
+  if (rows.length > LAYOUT_MAX_ENTRIES) return 'The list may have at most 50 entries.';
+  const keys = rows.map((r) => r.key.toLowerCase());
+  if (new Set(keys).size !== keys.length) return 'Each key may appear only once.';
+  if (opts.navKeys && rows.some((r) => !NAV_KEY_PATTERN.test(r.key))) return 'A menu key is not in the allowed format.';
+  if (rows.some((r) => r.label.trim().length > opts.labelMax)) return 'A custom name is too long.';
+  return null;
+}

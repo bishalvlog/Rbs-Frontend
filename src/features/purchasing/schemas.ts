@@ -23,12 +23,25 @@ export const purchaseOrderSchema = z
       .array(
         z.object({
           inventoryItemId: z.number().int().positive('Choose an item'),
-          quantity: z.number({ error: 'Enter the quantity' }).positive('Quantity must be more than zero'),
-          unitCost: z.number({ error: 'Enter the cost' }).min(0, 'Cannot be negative').multipleOf(0.01, 'At most 2 decimals'),
+          // PrecisionScale(18, 3): at most 3 decimals (PurchasingService.cs:51)
+          quantity: z
+            .number({ error: 'Enter the quantity' })
+            .positive('Quantity must be more than zero')
+            .refine((n) => Math.round(n * 1000) === n * 1000, 'At most 3 decimals'),
+          unitCost: z
+            .number({ error: 'Enter the cost' })
+            .min(0, 'Cannot be negative')
+            .multipleOf(0.01, 'At most 2 decimals'),
         }),
       )
       .min(1, 'Add at least one line'),
   })
-  .refine((v) => !v.expectedDate || v.expectedDate >= v.orderDate, { path: ['expectedDate'], message: 'Expected date cannot be before the order date' })
-  .refine((v) => new Set(v.items.map((i) => i.inventoryItemId)).size === v.items.length, { path: ['items'], message: 'Each item may appear once' });
+  .refine((v) => !v.expectedDate || v.expectedDate >= v.orderDate, {
+    path: ['expectedDate'],
+    message: 'Expected date cannot be before the order date',
+  })
+  .refine((v) => new Set(v.items.map((i) => i.inventoryItemId)).size === v.items.length, {
+    path: ['items'],
+    message: 'Each item may appear once',
+  });
 export type PurchaseOrderForm = z.infer<typeof purchaseOrderSchema>;

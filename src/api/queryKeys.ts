@@ -14,7 +14,10 @@ export const qk = {
     detail: (id: number) => ['orders', 'detail', id] as const,
   },
   kots: { all: ['kots'] as const, board: (station: string) => ['kots', 'board', station] as const },
+  /** Every kitchen station (admin). Invalidating it also refreshes `activeStations`. */
   stations: ['kitchen-stations'] as const,
+  /** Active stations only (GET /kitchen-stations/active), shared by the KDS and the menu editor. */
+  activeStations: ['kitchen-stations', 'active'] as const,
   bills: {
     all: ['bills'] as const,
     list: (filter: Record<string, unknown>) => ['bills', 'list', filter] as const,

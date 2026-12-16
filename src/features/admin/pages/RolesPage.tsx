@@ -225,6 +225,7 @@ function RoleDialog({ role, onClose }: { role?: RoleDto; onClose: () => void }) 
       size="md"
       title={role ? t('Edit role') : t('New role')}
       pending={save.isPending}
+      unchanged={!!role && !form.formState.isDirty}
       onSubmit={(ev) => void submit(ev)}
       onClose={onClose}
     >

@@ -140,6 +140,7 @@ function DiscountDialog({ discount, onClose }: { discount?: DiscountDto; onClose
     <FormDialog
       title={discount ? t('Edit discount') : t('New discount')}
       pending={save.isPending}
+      unchanged={!!discount && !form.formState.isDirty}
       onSubmit={(ev) => void submit(ev)}
       onClose={onClose}
     >

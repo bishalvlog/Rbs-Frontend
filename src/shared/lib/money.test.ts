@@ -27,6 +27,12 @@ describe('parseMoney', () => {
     expect(parseMoney('12.345')).toBeNull();
     expect(parseMoney('abc')).toBeNull();
   });
+  it('rejects negative amounts unless asked (cash counts cannot be negative)', () => {
+    expect(parseMoney('-50')).toBeNull();
+    expect(parseMoney('-0.5')).toBeNull();
+    expect(parseMoney('0')).toBe('0.00');
+    expect(parseMoney('-50', { allowNegative: true })).toBe('-50.00');
+  });
 });
 
 it('formats quantities and digits', () => {
