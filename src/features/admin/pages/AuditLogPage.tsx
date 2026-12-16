@@ -7,7 +7,6 @@ import { PageHeader } from '@/shared/components/PageHeader';
 import { SearchBox } from '@/shared/components/SearchBox';
 import { Select } from '@/shared/components/ui/input';
 import { localDateTime } from '@/shared/lib/dates';
-import { AdminNav } from '../components/AdminNav';
 import { useAuditFacets, useAuditLogs } from '../hooks';
 
 function pretty(json?: string | null) {
@@ -45,8 +44,7 @@ export function Component() {
 
   return (
     <div>
-      <PageHeader title={t('Administration')} />
-      <AdminNav />
+      <PageHeader title={t('Audit log')} />
       <DataTable<AuditLogDto>
         data={logs.data?.items}
         loading={logs.isLoading}
@@ -55,38 +53,83 @@ export function Component() {
         csvName="audit-log"
         emptyTitle={t('No audit entries for these filters')}
         getRowId={(r) => String(r.auditLogId)}
-        paging={{ page: filter.page, pageSize: filter.pageSize, total: logs.data?.total ?? 0, onPageChange: (p) => update({ page: String(p) }) }}
+        paging={{
+          page: filter.page,
+          pageSize: filter.pageSize,
+          total: logs.data?.total ?? 0,
+          onPageChange: (p) => update({ page: String(p) }),
+        }}
         renderExpanded={(r) => (
-          <div className="grid gap-3 tablet:grid-cols-2">
+          <div className="tablet:grid-cols-2 grid gap-3">
             <div>
-              <div className="mb-1 text-xs font-semibold text-muted">{t('Before')}</div>
-              <pre className="max-h-64 overflow-auto rounded-[6px] bg-canvas p-2 text-xs">{pretty(r.oldValues)}</pre>
+              <div className="text-muted mb-1 text-xs font-semibold">{t('Before')}</div>
+              <pre className="bg-canvas max-h-64 overflow-auto rounded-[6px] p-2 text-xs">{pretty(r.oldValues)}</pre>
             </div>
             <div>
-              <div className="mb-1 text-xs font-semibold text-muted">{t('After')}</div>
-              <pre className="max-h-64 overflow-auto rounded-[6px] bg-canvas p-2 text-xs">{pretty(r.newValues)}</pre>
+              <div className="text-muted mb-1 text-xs font-semibold">{t('After')}</div>
+              <pre className="bg-canvas max-h-64 overflow-auto rounded-[6px] p-2 text-xs">{pretty(r.newValues)}</pre>
             </div>
           </div>
         )}
         toolbar={
           <>
-            <DateRangePicker value={{ from: filter.from ?? '', to: filter.to ?? '' }} onChange={(r) => update({ from: r.from, to: r.to })} />
-            <SearchBox value={filter.user ?? ''} onChange={(user) => update({ user })} placeholder={t('User')} className="w-40" />
-            <Select aria-label={t('Action')} value={filter.action ?? ''} onChange={(e) => update({ action: e.target.value })} className="w-44">
+            <DateRangePicker
+              value={{ from: filter.from ?? '', to: filter.to ?? '' }}
+              onChange={(r) => update({ from: r.from, to: r.to })}
+            />
+            <SearchBox
+              value={filter.user ?? ''}
+              onChange={(user) => update({ user })}
+              placeholder={t('User')}
+              className="w-40"
+            />
+            <Select
+              aria-label={t('Action')}
+              value={filter.action ?? ''}
+              onChange={(e) => update({ action: e.target.value })}
+              className="w-44"
+            >
               <option value="">{t('All actions')}</option>
-              {(facets.data?.actions ?? []).map((a) => <option key={a} value={a}>{a}</option>)}
+              {(facets.data?.actions ?? []).map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
+              ))}
             </Select>
-            <Select aria-label={t('Record type')} value={filter.entity ?? ''} onChange={(e) => update({ entity: e.target.value })} className="w-44">
+            <Select
+              aria-label={t('Record type')}
+              value={filter.entity ?? ''}
+              onChange={(e) => update({ entity: e.target.value })}
+              className="w-44"
+            >
               <option value="">{t('All record types')}</option>
-              {(facets.data?.entities ?? []).map((a) => <option key={a} value={a}>{a}</option>)}
+              {(facets.data?.entities ?? []).map((a) => (
+                <option key={a} value={a}>
+                  {a}
+                </option>
+              ))}
             </Select>
           </>
         }
         columns={[
-          { header: t('When'), accessorKey: 'timestamp', cell: (c) => <span className="whitespace-nowrap tabular-nums">{localDateTime(c.row.original.timestamp)}</span> },
+          {
+            header: t('When'),
+            accessorKey: 'timestamp',
+            cell: (c) => (
+              <span className="whitespace-nowrap tabular-nums">{localDateTime(c.row.original.timestamp)}</span>
+            ),
+          },
           { header: t('User'), accessorKey: 'userName' },
-          { header: t('Action'), accessorKey: 'action', cell: (c) => <span className="font-medium">{c.row.original.action}</span> },
-          { header: t('Record'), id: 'record', accessorFn: (r) => `${r.entityName}${r.entityId ? ` #${r.entityId}` : ''}` },
+          {
+            header: t('Action'),
+            accessorKey: 'action',
+            cell: (c) => <span className="font-medium">{c.row.original.action}</span>,
+          },
+          {
+            header: t('Record'),
+            id: 'record',
+            accessorFn: (r) => `${r.entityName}${r.entityId ? ` #${r.entityId}` : ''}`,
+          },
           { header: t('Approved by'), accessorKey: 'approvedByName' },
           { header: t('IP address'), accessorKey: 'ipAddress' },
         ]}

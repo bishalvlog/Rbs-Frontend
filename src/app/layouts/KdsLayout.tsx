@@ -4,9 +4,9 @@ import { OfflineBanner } from '@/shared/components/OfflineBanner';
 /** Dark, full-screen kitchen display (KDS); the page draws its own station bar and controls. */
 export function KdsLayout() {
   return (
-    <div className="flex h-dvh flex-col bg-kds-screen text-kds-text" data-kds>
+    <div className="bg-kds-screen text-kds-text relative flex h-dvh flex-col overflow-hidden" data-kds>
       <OfflineBanner />
-      <main id="main" className="min-h-0 flex-1">
+      <main id="main" className="relative min-h-0 flex-1">
         <Outlet />
       </main>
     </div>

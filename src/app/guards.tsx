@@ -3,6 +3,7 @@ import { Navigate, Outlet, useLocation } from 'react-router';
 import { homePath } from '@/features/auth';
 import { useCurrentShift } from '@/features/shifts';
 import { ErrorState, LoadingState } from '@/shared/components/StatusPages';
+import { safeNext } from '@/shared/lib/redirect';
 import { useAuthStore } from '@/stores/authStore';
 
 /** "/" for roles whose home is elsewhere (cashier, waiter, kitchen, storekeeper). */
@@ -17,8 +18,8 @@ export function HomeRedirect({ children }: { children: ReactNode }) {
 export function GuestOnly() {
   const user = useAuthStore((s) => s.user);
   const location = useLocation();
-  const next = new URLSearchParams(location.search).get('next');
-  if (user && !user.mustChangePassword) return <Navigate to={next?.startsWith('/') ? next : homePath(user)} replace />;
+  const next = safeNext(new URLSearchParams(location.search).get('next'));
+  if (user && !user.mustChangePassword) return <Navigate to={next ?? homePath(user)} replace />;
   return <Outlet />;
 }
 
@@ -28,7 +29,8 @@ export function RequireShift() {
   const location = useLocation();
   if (shift.isLoading) return <LoadingState />;
   if (shift.error) return <ErrorState problem={shift.error} onRetry={() => void shift.refetch()} />;
-  if (!shift.data) return <Navigate to={`/shifts?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+  if (!shift.data)
+    return <Navigate to={`/shifts?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   return <Outlet />;
 }
 

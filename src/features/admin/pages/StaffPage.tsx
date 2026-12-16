@@ -17,7 +17,6 @@ import { applyServerErrors } from '@/shared/lib/formErrors';
 import { blankToNull } from '@/shared/lib/validation';
 import { adminApi, type StaffInput } from '../api';
 import { ActiveBadge } from '../components/ActiveBadge';
-import { AdminNav } from '../components/AdminNav';
 import { useAdminMutation, useStaff } from '../hooks';
 import { staffSchema, type StaffForm } from '../schemas';
 
@@ -28,8 +27,15 @@ export function Component() {
   const [editing, setEditing] = useState<{ staff?: StaffDto } | null>(null);
   return (
     <div>
-      <PageHeader title={t('Administration')} actions={<Button onClick={() => setEditing({})}><Plus />{t('New staff member')}</Button>} />
-      <AdminNav />
+      <PageHeader
+        title={t('Staff')}
+        actions={
+          <Button onClick={() => setEditing({})}>
+            <Plus />
+            {t('New staff member')}
+          </Button>
+        }
+      />
       <DataTable<StaffDto>
         data={list.data}
         loading={list.isLoading}
@@ -39,12 +45,24 @@ export function Component() {
         csvName="staff"
         onRowClick={(s) => setEditing({ staff: s })}
         columns={[
-          { header: t('Name'), accessorKey: 'fullName', cell: (c) => <span className="font-medium">{c.row.original.fullName}</span> },
+          {
+            header: t('Name'),
+            accessorKey: 'fullName',
+            cell: (c) => <span className="font-medium">{c.row.original.fullName}</span>,
+          },
           { header: t('Designation'), accessorKey: 'designation' },
           { header: t('Phone'), accessorKey: 'phone' },
           { header: t('Joined'), accessorKey: 'joinDate', cell: (c) => <DualDate value={c.row.original.joinDate} /> },
-          { header: t('Login'), accessorKey: 'username', cell: (c) => c.row.original.username ?? <span className="text-muted">{t('None')}</span> },
-          { header: t('Status'), accessorKey: 'isActive', cell: (c) => <ActiveBadge active={c.row.original.isActive} /> },
+          {
+            header: t('Login'),
+            accessorKey: 'username',
+            cell: (c) => c.row.original.username ?? <span className="text-muted">{t('None')}</span>,
+          },
+          {
+            header: t('Status'),
+            accessorKey: 'isActive',
+            cell: (c) => <ActiveBadge active={c.row.original.isActive} />,
+          },
         ]}
       />
       {editing && <StaffDialog staff={editing.staff} onClose={() => setEditing(null)} />}
@@ -57,13 +75,25 @@ function StaffDialog({ staff, onClose }: { staff?: StaffDto; onClose: () => void
   const save = useAdminMutation((body: StaffInput) => adminApi.staff.save(staff?.staffId, body), qk.staff, qk.users);
   const form = useForm<StaffForm>({
     resolver: zodResolver(staffSchema),
-    defaultValues: { fullName: staff?.fullName ?? '', designation: staff?.designation ?? '', phone: staff?.phone ?? '', joinDate: staff?.joinDate ?? '', isActive: staff?.isActive ?? true },
+    defaultValues: {
+      fullName: staff?.fullName ?? '',
+      designation: staff?.designation ?? '',
+      phone: staff?.phone ?? '',
+      joinDate: staff?.joinDate ?? '',
+      isActive: staff?.isActive ?? true,
+    },
   });
   const e = form.formState.errors;
   const msg = (m?: string) => (m ? t(m) : undefined);
   const submit = form.handleSubmit(async (v) => {
     try {
-      await save.mutateAsync({ fullName: v.fullName.trim(), designation: blankToNull(v.designation), phone: blankToNull(v.phone), joinDate: v.joinDate || null, isActive: v.isActive });
+      await save.mutateAsync({
+        fullName: v.fullName.trim(),
+        designation: blankToNull(v.designation),
+        phone: blankToNull(v.phone),
+        joinDate: v.joinDate || null,
+        isActive: v.isActive,
+      });
       notify.success(t('Staff member saved'));
       onClose();
     } catch (err) {
@@ -71,12 +101,25 @@ function StaffDialog({ staff, onClose }: { staff?: StaffDto; onClose: () => void
     }
   });
   return (
-    <FormDialog title={staff ? t('Edit staff member') : t('New staff member')} pending={save.isPending} onSubmit={(ev) => void submit(ev)} onClose={onClose}>
+    <FormDialog
+      title={staff ? t('Edit staff member') : t('New staff member')}
+      pending={save.isPending}
+      onSubmit={(ev) => void submit(ev)}
+      onClose={onClose}
+    >
       <FormGrid>
-        <FormField label={t('Full name')} error={msg(e.fullName?.message)}><Input {...form.register('fullName')} /></FormField>
-        <FormField label={t('Designation')} error={msg(e.designation?.message)}><Input {...form.register('designation')} /></FormField>
-        <FormField label={t('Phone')} error={msg(e.phone?.message)}><Input inputMode="tel" {...form.register('phone')} /></FormField>
-        <FormField label={t('Join date')}><Input type="date" {...form.register('joinDate')} /></FormField>
+        <FormField label={t('Full name')} error={msg(e.fullName?.message)}>
+          <Input {...form.register('fullName')} />
+        </FormField>
+        <FormField label={t('Designation')} error={msg(e.designation?.message)}>
+          <Input {...form.register('designation')} />
+        </FormField>
+        <FormField label={t('Phone')} error={msg(e.phone?.message)}>
+          <Input inputMode="tel" {...form.register('phone')} />
+        </FormField>
+        <FormField label={t('Join date')}>
+          <Input type="date" {...form.register('joinDate')} />
+        </FormField>
         <SwitchField control={form.control} name="isActive" label={t('Active')} />
       </FormGrid>
     </FormDialog>

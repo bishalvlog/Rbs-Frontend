@@ -2,10 +2,42 @@ import { expect, login, test } from './fixtures';
 
 /** Every back-office and POS screen opens without hitting the error page (admin has every permission). */
 const SCREENS = [
-  '/', '/tables', '/orders/new', '/billing', '/kitchen', '/profile', '/bills', '/shifts', '/customers', '/reservations',
-  '/menu', '/inventory', '/inventory/adjustments', '/purchasing/suppliers', '/purchasing/orders', '/purchasing/orders/new',
-  '/reports/daily-sales', '/reports/sales-vat-register', '/reports/stock-current',
-  '/admin/outlet', '/admin/taxes', '/admin/discounts', '/admin/tables', '/admin/printers', '/admin/users', '/admin/roles', '/admin/staff', '/admin/audit',
+  '/',
+  '/tables',
+  '/orders/new',
+  '/billing',
+  '/kitchen',
+  '/profile',
+  '/bills',
+  '/shifts',
+  '/customers',
+  '/reservations',
+  '/menu',
+  '/inventory',
+  '/inventory/adjustments',
+  '/purchasing/suppliers',
+  '/purchasing/orders',
+  '/purchasing/orders/new',
+  '/reports/daily-sales',
+  '/reports/sales-vat-register',
+  '/reports/stock-current',
+  '/settings/general',
+  '/settings/branding',
+  '/settings/tables',
+  '/settings/kitchen-stations',
+  '/settings/taxes',
+  '/settings/discounts',
+  '/settings/printers',
+  '/settings/new-outlet',
+  '/settings/users',
+  '/settings/roles',
+  '/settings/staff',
+  '/settings/audit-log',
+  '/settings/navigation',
+  '/settings/reports',
+  // old bookmarks redirect to their settings section
+  '/admin/outlet',
+  '/admin/audit',
 ];
 
 test('every screen opens for an admin', async ({ page }) => {
@@ -29,5 +61,7 @@ test('unknown addresses show not found', async ({ page }) => {
 test('a waiter cannot open admin screens', async ({ page }) => {
   await login(page, 'waiter');
   await page.goto('/admin/users');
+  await expect(page.getByRole('heading', { name: "You don't have permission" })).toBeVisible();
+  await page.goto('/settings/navigation');
   await expect(page.getByRole('heading', { name: "You don't have permission" })).toBeVisible();
 });

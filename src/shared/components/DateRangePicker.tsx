@@ -44,11 +44,25 @@ export function DateRangePicker({ value, onChange }: { value: DateRange; onChang
     <div className="flex flex-wrap items-end gap-3">
       <div className="space-y-1">
         <Label htmlFor="range-from">{t('From')}</Label>
-        <Input id="range-from" type="date" value={value.from} max={value.to} onChange={(e) => onChange({ ...value, from: e.target.value })} className="w-40" />
+        <Input
+          id="range-from"
+          type="date"
+          value={value.from}
+          max={value.to}
+          onChange={(e) => e.target.value && onChange({ ...value, from: e.target.value })}
+          className="w-40"
+        />
       </div>
       <div className="space-y-1">
         <Label htmlFor="range-to">{t('To')}</Label>
-        <Input id="range-to" type="date" value={value.to} min={value.from} onChange={(e) => onChange({ ...value, to: e.target.value })} className="w-40" />
+        <Input
+          id="range-to"
+          type="date"
+          value={value.to}
+          min={value.from}
+          onChange={(e) => e.target.value && onChange({ ...value, to: e.target.value })}
+          className="w-40"
+        />
       </div>
       <div className="flex flex-wrap gap-1">
         {presets.map(([key, label]) => (

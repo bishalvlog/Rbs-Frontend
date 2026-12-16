@@ -10,10 +10,18 @@ import { usePerm } from '@/shared/components/Can';
 import { Button } from '@/shared/components/ui/button';
 import { Dialog, DialogContent } from '@/shared/components/ui/dialog';
 import { Select } from '@/shared/components/ui/input';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/shared/components/ui/misc';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/shared/components/ui/misc';
 import { Perm } from '@/shared/constants/permissions';
+import { useOutletSettings } from '@/shared/hooks/useOutletSettings';
 import { cn } from '@/shared/lib/cn';
 import { localTime } from '@/shared/lib/dates';
+import { apiAssetUrl } from '@/shared/lib/outletImages';
 import { useAuthStore } from '@/stores/authStore';
 import { useOfflineStore } from '@/stores/offlineStore';
 import { useUiStore } from '@/stores/uiStore';
@@ -38,8 +46,23 @@ function OutletSwitcher() {
         void qc.resetQueries();
       }}
     >
-      {user.outlets.map((o) => <option key={o.outletId} value={o.outletId}>{o.name}</option>)}
+      {user.outlets.map((o) => (
+        <option key={o.outletId} value={o.outletId}>
+          {o.name}
+        </option>
+      ))}
     </Select>
+  );
+}
+
+/** The outlet's uploaded logo, if it has one; it changes with the outlet switcher because settings are per outlet. */
+function OutletLogo() {
+  const settings = useOutletSettings();
+  const src = apiAssetUrl(settings.data?.logoUrl);
+  const [failed, setFailed] = useState<string | null>(null);
+  if (!src || failed === src) return null;
+  return (
+    <img src={src} alt="" className="size-9 shrink-0 rounded-[6px] object-contain" onError={() => setFailed(src)} />
   );
 }
 
@@ -49,7 +72,13 @@ function ShiftStatus() {
   const shift = useCurrentShift();
   if (!allowed || shift.isLoading) return null;
   return (
-    <Link to="/shifts" className={cn('hidden items-center gap-2 rounded-full px-3 py-1 text-xs font-medium tablet:inline-flex', shift.data ? 'bg-success/10 text-success-strong' : 'bg-amber-100 text-amber-900')}>
+    <Link
+      to="/shifts"
+      className={cn(
+        'tablet:inline-flex hidden items-center gap-2 rounded-full px-3 py-1 text-xs font-medium',
+        shift.data ? 'bg-success/10 text-success-strong' : 'bg-amber-100 text-amber-900',
+      )}
+    >
       <span className={cn('size-2 rounded-full', shift.data ? 'bg-success' : 'bg-amber-500')} aria-hidden />
       {shift.data ? t('Shift open since {{time}}', { time: localTime(shift.data.openedAt) }) : t('No open shift')}
     </Link>
@@ -63,10 +92,13 @@ function ConnectionDot() {
   const live = useHubStore((s) => s.connected.tables);
   const label = !online ? t('Offline') : live ? t('Live') : t('Online, live updates reconnecting');
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs text-muted" title={label}>
-      <span className={cn('size-2.5 rounded-full', !online ? 'bg-danger' : live ? 'bg-success' : 'bg-amber-500')} aria-hidden />
-      <span className="hidden pos:inline">{label}</span>
-      <span className="sr-only pos:hidden">{label}</span>
+    <span className="text-muted inline-flex items-center gap-1.5 text-xs" title={label}>
+      <span
+        className={cn('size-2.5 rounded-full', !online ? 'bg-danger' : live ? 'bg-success' : 'bg-amber-500')}
+        aria-hidden
+      />
+      <span className="pos:inline hidden">{label}</span>
+      <span className="pos:hidden sr-only">{label}</span>
     </span>
   );
 }
@@ -84,20 +116,31 @@ function UserMenu() {
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" className="gap-2">
             <UserRound aria-hidden />
-            <span className="hidden max-w-36 truncate tablet:inline">{user.displayName}</span>
+            <span className="tablet:inline hidden max-w-36 truncate">{user.displayName}</span>
             <ChevronDown className="size-4" aria-hidden />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-56">
           <div className="px-3 py-2 text-sm">
             <div className="font-medium">{user.displayName}</div>
-            <div className="text-xs text-muted">{t(user.role)}</div>
+            <div className="text-muted text-xs">{t(user.role)}</div>
           </div>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => navigate('/profile')}><UserRound className="size-4" />{t('My profile')}</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => setSwitching(true)}><UsersRound className="size-4" />{t('Switch user (PIN)')}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => navigate('/profile')}>
+            <UserRound className="size-4" />
+            {t('My profile')}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setSwitching(true)}>
+            <UsersRound className="size-4" />
+            {t('Switch user (PIN)')}
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => logout.mutate(undefined, { onSettled: () => navigate('/login', { replace: true }) })}><LogOut className="size-4" />{t('Sign out')}</DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => logout.mutate(undefined, { onSettled: () => navigate('/login', { replace: true }) })}
+          >
+            <LogOut className="size-4" />
+            {t('Sign out')}
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       {switching && (
@@ -122,14 +165,19 @@ function UserMenu() {
 export function TopBar({ onMenu, start, className }: { onMenu?: () => void; start?: ReactNode; className?: string }) {
   const { t } = useTranslation();
   return (
-    <header className={cn('flex h-14 shrink-0 items-center gap-3 border-b border-border bg-white px-3', className)}>
-      {onMenu && <Button size="icon" variant="ghost" aria-label={t('Open navigation')} onClick={onMenu} className="pos:hidden"><MenuIcon /></Button>}
+    <header className={cn('border-border flex h-14 shrink-0 items-center gap-3 border-b bg-white px-3', className)}>
+      {onMenu && (
+        <Button size="icon" variant="ghost" aria-label={t('Open navigation')} onClick={onMenu} className="pos:hidden">
+          <MenuIcon />
+        </Button>
+      )}
       {start}
+      <OutletLogo />
       <OutletSwitcher />
       <ShiftStatus />
       <div className="ms-auto flex items-center gap-2">
         <ConnectionDot />
-        <LanguageSwitch className="hidden tablet:inline-flex" />
+        <LanguageSwitch className="tablet:inline-flex hidden" />
         <UserMenu />
       </div>
     </header>

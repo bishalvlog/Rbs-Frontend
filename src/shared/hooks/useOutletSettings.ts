@@ -7,6 +7,9 @@ import type { OutletSettingsDto } from '@/api/types';
 import { useAuthStore } from '@/stores/authStore';
 
 /** Outlet settings (VAT and service-charge rates, KOT ageing thresholds); cached 10 minutes and kept offline. */
+/** The offline copy is kept per outlet, so a terminal switched to another outlet never shows the old outlet's rates. */
+export const settingsCacheKey = (outletId: number | null | undefined) => `rbs-settings-cache:${outletId ?? 'none'}`;
+
 export function useOutletSettings() {
   const signedIn = useAuthStore((s) => !!s.user);
   return useQuery({
@@ -14,12 +17,14 @@ export function useOutletSettings() {
     enabled: signedIn,
     staleTime: 10 * 60_000,
     queryFn: async () => {
+      const { outletId, user } = useAuthStore.getState();
+      const cacheKey = settingsCacheKey(outletId ?? user?.outletId);
       try {
         const s = await http.get<OutletSettingsDto>('/settings/outlet');
-        void set('rbs-settings-cache', s);
+        void set(cacheKey, s);
         return s;
       } catch (e) {
-        const cached = await get<OutletSettingsDto>('rbs-settings-cache');
+        const cached = await get<OutletSettingsDto>(cacheKey);
         if (cached && isProblem(e) && e.network) return cached;
         throw e;
       }

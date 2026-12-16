@@ -3,7 +3,11 @@ export const qk = {
   me: ['me'] as const,
   tables: { all: ['tables'] as const, list: (outletId: number | null) => ['tables', outletId] as const },
   reservations: { all: ['reservations'] as const, day: (date: string) => ['reservations', date] as const },
-  menu: { all: ['menu'] as const, categories: () => ['menu', 'categories'] as const, recipe: (id: number) => ['menu', 'recipe', id] as const },
+  menu: {
+    all: ['menu'] as const,
+    categories: () => ['menu', 'categories'] as const,
+    recipe: (id: number) => ['menu', 'recipe', id] as const,
+  },
   orders: {
     all: ['orders'] as const,
     list: (filter: { status?: string; type?: string }) => ['orders', 'list', filter] as const,
@@ -16,7 +20,11 @@ export const qk = {
     list: (filter: Record<string, unknown>) => ['bills', 'list', filter] as const,
     detail: (id: number) => ['bills', 'detail', id] as const,
   },
-  shifts: { all: ['shifts'] as const, current: ['shifts', 'current'] as const, list: (f: Record<string, unknown>) => ['shifts', 'list', f] as const },
+  shifts: {
+    all: ['shifts'] as const,
+    current: ['shifts', 'current'] as const,
+    list: (f: Record<string, unknown>) => ['shifts', 'list', f] as const,
+  },
   customers: {
     all: ['customers'] as const,
     search: (search: string, page: number) => ['customers', 'search', search, page] as const,
@@ -29,10 +37,20 @@ export const qk = {
     transactions: (f: Record<string, unknown>) => ['inventory', 'transactions', f] as const,
   },
   suppliers: ['suppliers'] as const,
-  purchaseOrders: { all: ['purchase-orders'] as const, list: (status?: string) => ['purchase-orders', 'list', status] as const, detail: (id: number) => ['purchase-orders', 'detail', id] as const },
-  reports: { all: ['reports'] as const, catalog: ['reports', 'catalog'] as const, run: (key: string, f: Record<string, unknown>) => ['reports', key, f] as const },
+  purchaseOrders: {
+    all: ['purchase-orders'] as const,
+    list: (status?: string) => ['purchase-orders', 'list', status] as const,
+    detail: (id: number) => ['purchase-orders', 'detail', id] as const,
+  },
+  reports: {
+    all: ['reports'] as const,
+    catalog: ['reports', 'catalog'] as const,
+    run: (key: string, f: Record<string, unknown>) => ['reports', key, f] as const,
+  },
   dashboard: (date: string) => ['dashboard', date] as const,
   settings: ['settings', 'outlet'] as const,
+  /** Navigation menu and report-list layout (GET /settings/layout). */
+  layoutSettings: ['settings', 'layout'] as const,
   taxes: ['taxes'] as const,
   discounts: (activeOnly: boolean) => ['discounts', activeOnly] as const,
   printers: ['printers'] as const,

@@ -27,10 +27,17 @@ export const cartKey = (userId: number, orderId: number) => `${userId}:${orderId
 
 interface CartState {
   carts: Record<string, Cart>;
-  add: (userId: number, orderId: number, item: Omit<CartLine, 'clientLineId' | 'quantity' | 'note'>, quantity?: number) => void;
+  add: (
+    userId: number,
+    orderId: number,
+    item: Omit<CartLine, 'clientLineId' | 'quantity' | 'note'>,
+    quantity?: number,
+  ) => void;
   setQuantity: (userId: number, orderId: number, clientLineId: string, quantity: number) => void;
   setNote: (userId: number, orderId: number, clientLineId: string, note: string) => void;
   remove: (userId: number, orderId: number, clientLineId: string) => void;
+  /** Removes the given lines (those just sent), keeping any line added meanwhile. */
+  removeLines: (userId: number, orderId: number, clientLineIds: string[]) => void;
   clear: (userId: number, orderId: number) => void;
   /** Unsent carts other users left on this order (shown as a warning). */
   othersFor: (userId: number, orderId: number) => Cart[];
@@ -61,13 +68,18 @@ export const useCartStore = create<CartState>()(
           }),
         setQuantity: (userId, orderId, id, quantity) =>
           update(userId, orderId, (lines) =>
-            quantity <= 0 ? lines.filter((l) => l.clientLineId !== id) : lines.map((l) => (l.clientLineId === id ? { ...l, quantity } : l)),
+            quantity <= 0
+              ? lines.filter((l) => l.clientLineId !== id)
+              : lines.map((l) => (l.clientLineId === id ? { ...l, quantity } : l)),
           ),
         setNote: (userId, orderId, id, note) =>
           update(userId, orderId, (lines) => lines.map((l) => (l.clientLineId === id ? { ...l, note } : l))),
         remove: (userId, orderId, id) => update(userId, orderId, (lines) => lines.filter((l) => l.clientLineId !== id)),
+        removeLines: (userId, orderId, ids) =>
+          update(userId, orderId, (lines) => lines.filter((l) => !ids.includes(l.clientLineId))),
         clear: (userId, orderId) => update(userId, orderId, () => []),
-        othersFor: (userId, orderId) => Object.values(get().carts).filter((c) => c.orderId === orderId && c.userId !== userId),
+        othersFor: (userId, orderId) =>
+          Object.values(get().carts).filter((c) => c.orderId === orderId && c.userId !== userId),
       };
     },
     { name: 'rbs-cart' },

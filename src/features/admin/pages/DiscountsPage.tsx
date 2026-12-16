@@ -19,7 +19,6 @@ import { applyServerErrors } from '@/shared/lib/formErrors';
 import { blankToNull } from '@/shared/lib/validation';
 import { adminApi, type DiscountInput } from '../api';
 import { ActiveBadge } from '../components/ActiveBadge';
-import { AdminNav } from '../components/AdminNav';
 import { useAdminMutation, useDiscountList } from '../hooks';
 import { discountSchema, type DiscountForm } from '../schemas';
 
@@ -30,8 +29,15 @@ export function Component() {
   const [editing, setEditing] = useState<{ discount?: DiscountDto } | null>(null);
   return (
     <div>
-      <PageHeader title={t('Administration')} actions={<Button onClick={() => setEditing({})}><Plus />{t('New discount')}</Button>} />
-      <AdminNav />
+      <PageHeader
+        title={t('Discounts')}
+        actions={
+          <Button onClick={() => setEditing({})}>
+            <Plus />
+            {t('New discount')}
+          </Button>
+        }
+      />
       <DataTable<DiscountDto>
         data={list.data}
         loading={list.isLoading}
@@ -40,12 +46,37 @@ export function Component() {
         emptyTitle={t('No discount schemes')}
         onRowClick={(d) => setEditing({ discount: d })}
         columns={[
-          { header: t('Name'), accessorKey: 'name', cell: (c) => <span className="font-medium">{c.row.original.name}</span> },
+          {
+            header: t('Name'),
+            accessorKey: 'name',
+            cell: (c) => <span className="font-medium">{c.row.original.name}</span>,
+          },
           { header: t('Coupon code'), accessorKey: 'code' },
-          { header: t('Value'), accessorKey: 'value', cell: (c) => (c.row.original.discountType === 'Percentage' ? `${c.row.original.value}%` : <Money value={c.row.original.value} />) },
-          { header: t('Min. bill'), accessorKey: 'minBillAmount', cell: (c) => <Money value={c.row.original.minBillAmount} /> },
-          { header: t('Cap'), accessorKey: 'maxDiscountAmount', cell: (c) => (c.row.original.maxDiscountAmount ? <Money value={c.row.original.maxDiscountAmount} /> : '—') },
-          { header: t('Valid from'), accessorKey: 'validFrom', cell: (c) => <DualDate value={c.row.original.validFrom} /> },
+          {
+            header: t('Value'),
+            accessorKey: 'value',
+            cell: (c) =>
+              c.row.original.discountType === 'Percentage' ? (
+                `${c.row.original.value}%`
+              ) : (
+                <Money value={c.row.original.value} />
+              ),
+          },
+          {
+            header: t('Min. bill'),
+            accessorKey: 'minBillAmount',
+            cell: (c) => <Money value={c.row.original.minBillAmount} />,
+          },
+          {
+            header: t('Cap'),
+            accessorKey: 'maxDiscountAmount',
+            cell: (c) => (c.row.original.maxDiscountAmount ? <Money value={c.row.original.maxDiscountAmount} /> : '—'),
+          },
+          {
+            header: t('Valid from'),
+            accessorKey: 'validFrom',
+            cell: (c) => <DualDate value={c.row.original.validFrom} />,
+          },
           { header: t('Valid to'), accessorKey: 'validTo', cell: (c) => <DualDate value={c.row.original.validTo} /> },
           {
             header: t('Status'),
@@ -67,7 +98,10 @@ export function Component() {
 
 function DiscountDialog({ discount, onClose }: { discount?: DiscountDto; onClose: () => void }) {
   const { t } = useTranslation();
-  const save = useAdminMutation((body: DiscountInput) => adminApi.discounts.save(discount?.discountId, body), ['discounts']);
+  const save = useAdminMutation(
+    (body: DiscountInput) => adminApi.discounts.save(discount?.discountId, body),
+    ['discounts'],
+  );
   const form = useForm<DiscountForm>({
     resolver: zodResolver(discountSchema),
     defaultValues: {
@@ -103,23 +137,60 @@ function DiscountDialog({ discount, onClose }: { discount?: DiscountDto; onClose
     }
   });
   return (
-    <FormDialog title={discount ? t('Edit discount') : t('New discount')} pending={save.isPending} onSubmit={(ev) => void submit(ev)} onClose={onClose}>
+    <FormDialog
+      title={discount ? t('Edit discount') : t('New discount')}
+      pending={save.isPending}
+      onSubmit={(ev) => void submit(ev)}
+      onClose={onClose}
+    >
       <FormGrid>
-        <FormField label={t('Name')} error={msg(e.name?.message)}><Input {...form.register('name')} /></FormField>
-        <FormField label={t('Coupon code')} hint={t('Optional; cashiers can type it at billing')} error={msg(e.code?.message)}><Input className="uppercase" maxLength={30} {...form.register('code')} /></FormField>
+        <FormField label={t('Name')} error={msg(e.name?.message)}>
+          <Input {...form.register('name')} />
+        </FormField>
+        <FormField
+          label={t('Coupon code')}
+          hint={t('Optional; cashiers can type it at billing')}
+          error={msg(e.code?.message)}
+        >
+          <Input className="uppercase" maxLength={30} {...form.register('code')} />
+        </FormField>
         <FormField label={t('Type')}>
           <Select {...form.register('discountType')}>
             <option value="Percentage">{t('Percentage')}</option>
             <option value="FlatAmount">{t('Flat amount')}</option>
           </Select>
         </FormField>
-        <FormField label={type === 'Percentage' ? t('Value (%)') : t('Value (Rs)')} error={msg(e.value?.message)}><Input type="number" step="0.01" inputMode="decimal" {...form.register('value', { valueAsNumber: true })} /></FormField>
-        <FormField label={t('Minimum bill (Rs)')} error={msg(e.minBillAmount?.message)}><Input type="number" step="0.01" inputMode="decimal" {...form.register('minBillAmount', { valueAsNumber: true })} /></FormField>
-        <FormField label={t('Maximum discount (Rs)')} hint={t('Leave empty for no cap')} error={msg(e.maxDiscountAmount?.message)}>
-          <Input type="number" step="0.01" inputMode="decimal" {...form.register('maxDiscountAmount', { setValueAs: (v: string) => (v === '' || v === null ? null : Number(v)) })} />
+        <FormField label={type === 'Percentage' ? t('Value (%)') : t('Value (Rs)')} error={msg(e.value?.message)}>
+          <Input type="number" step="0.01" inputMode="decimal" {...form.register('value', { valueAsNumber: true })} />
         </FormField>
-        <FormField label={t('Valid from')} error={msg(e.validFrom?.message)}><Input type="datetime-local" {...form.register('validFrom')} /></FormField>
-        <FormField label={t('Valid to')} hint={t('Leave empty if open-ended')} error={msg(e.validTo?.message)}><Input type="datetime-local" {...form.register('validTo')} /></FormField>
+        <FormField label={t('Minimum bill (Rs)')} error={msg(e.minBillAmount?.message)}>
+          <Input
+            type="number"
+            step="0.01"
+            inputMode="decimal"
+            {...form.register('minBillAmount', { valueAsNumber: true })}
+          />
+        </FormField>
+        <FormField
+          label={t('Maximum discount (Rs)')}
+          hint={t('Leave empty for no cap')}
+          error={msg(e.maxDiscountAmount?.message)}
+        >
+          <Input
+            type="number"
+            step="0.01"
+            inputMode="decimal"
+            {...form.register('maxDiscountAmount', {
+              setValueAs: (v: string) => (v === '' || v === null ? null : Number(v)),
+            })}
+          />
+        </FormField>
+        <FormField label={t('Valid from')} error={msg(e.validFrom?.message)}>
+          <Input type="datetime-local" {...form.register('validFrom')} />
+        </FormField>
+        <FormField label={t('Valid to')} hint={t('Leave empty if open-ended')} error={msg(e.validTo?.message)}>
+          <Input type="datetime-local" {...form.register('validTo')} />
+        </FormField>
         <SwitchField control={form.control} name="requiresApproval" label={t('Needs a manager PIN')} />
         <SwitchField control={form.control} name="isActive" label={t('Active')} />
         <SwitchField control={form.control} name="allOutlets" label={t('Valid at all outlets')} />

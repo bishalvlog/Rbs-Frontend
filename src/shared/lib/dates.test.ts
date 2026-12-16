@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { bsMonthKey, bsMonthRange, bsToAdIso, fiscalYear, formatBs, kathmanduInputToUtc, localDateTime, localIsoDate, toBs, utcToKathmanduInput } from './dates';
+import {
+  bsMonthKey,
+  bsMonthRange,
+  bsToAdIso,
+  fiscalYear,
+  formatBs,
+  kathmanduInputToUtc,
+  localDateTime,
+  localIsoDate,
+  toBs,
+  utcToKathmanduInput,
+  validIsoDate,
+} from './dates';
 
 /** Same reference dates as Rbs.Tests/Unit/NepaliCalendarTests.cs. */
 describe('Bikram Sambat conversion', () => {
@@ -30,5 +42,15 @@ describe('Kathmandu wall clock', () => {
   it('converts datetime-local values to UTC and back (UTC+05:45)', () => {
     expect(kathmanduInputToUtc('2026-12-10T19:00')).toBe('2026-12-10T13:15:00.000Z');
     expect(utcToKathmanduInput('2026-12-10T13:15:00Z')).toBe('2026-12-10T19:00');
+  });
+});
+
+describe('validIsoDate (QA-10)', () => {
+  it('accepts real YYYY-MM-DD dates', () => {
+    expect(validIsoDate('2026-12-16')).toBe('2026-12-16');
+  });
+  it('rejects empty, malformed, impossible and out-of-calendar values instead of throwing later', () => {
+    for (const v of [null, undefined, '', '2026-1-5', '2026-02-30', 'today', '1800-01-01'])
+      expect(validIsoDate(v)).toBeNull();
   });
 });

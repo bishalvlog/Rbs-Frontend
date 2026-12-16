@@ -5316,6 +5316,8 @@ export interface components {
             /** Format: int32 */
             kotRedMinutes: number;
             currentFiscalYear: string;
+            logoUrl?: string | null;
+            bannerUrl?: string | null;
         };
         OverrideTokenDto: {
             token: string;

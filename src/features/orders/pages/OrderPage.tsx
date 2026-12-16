@@ -16,14 +16,26 @@ import { Dialog, DialogContent } from '@/shared/components/ui/dialog';
 import { Perm } from '@/shared/constants/permissions';
 import { useHotkeys } from '@/shared/hooks';
 import { useOutletSettings } from '@/shared/hooks/useOutletSettings';
+import { dec } from '@/shared/lib/decimal';
+import { formatQty } from '@/shared/lib/money';
 import { useAuthStore } from '@/stores/authStore';
 import { cartKey, useCartStore, type CartLine } from '@/stores/cartStore';
 import { useOfflineStore } from '@/stores/offlineStore';
+import { estimateCart, lineAmount, liveItems, totalQuantity } from '../cartTotals';
 import { CartPanel } from '../components/CartPanel';
 import { CategoryTabs, type CategoryTab } from '../components/CategoryTabs';
 import { ItemNoteDialog } from '../components/ItemNoteDialog';
 import { MenuGrid } from '../components/MenuGrid';
-import { useCancelOrder, useGenerateSingleBill, useMenu, useOrder, useRequestBill, useSendKot, useToggleAvailability, useVoidItem } from '../hooks';
+import {
+  useCancelOrder,
+  useGenerateSingleBill,
+  useMenu,
+  useOrder,
+  useRequestBill,
+  useSendKot,
+  useToggleAvailability,
+  useVoidItem,
+} from '../hooks';
 import { usePosStore } from '../posStore';
 
 const EMPTY: CartLine[] = [];
@@ -56,8 +68,16 @@ export function Component() {
   const [cancelling, setCancelling] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [eightySix, setEightySix] = useState<MenuItemDto | null>(null);
+  const [discarding, setDiscarding] = useState(false);
 
-  const sendKot = useSendKot(orderId);
+  // lines leave the cart once they are on the order, even if the KOT step then fails (QA-13)
+  const sendKot = useSendKot(orderId, (sent) =>
+    cart.removeLines(
+      userId,
+      orderId,
+      sent.map((l) => l.clientLineId),
+    ),
+  );
   const voidItem = useVoidItem(orderId);
   const requestBill = useRequestBill(orderId);
   const generateBill = useGenerateSingleBill(orderId);
@@ -66,7 +86,9 @@ export function Component() {
 
   const allItems = useMemo(() => (menu.data ?? []).flatMap((c) => (c.isActive ? c.items : [])), [menu.data]);
   const tabs: CategoryTab[] = useMemo(() => {
-    const list = (menu.data ?? []).filter((c) => c.isActive && c.items.length).map((c) => ({ id: String(c.categoryId), name: c.name, count: c.items.length }));
+    const list = (menu.data ?? [])
+      .filter((c) => c.isActive && c.items.length)
+      .map((c) => ({ id: String(c.categoryId), name: c.name, count: c.items.length }));
     const recentItems = recent.filter((id) => allItems.some((i) => i.menuItemId === id));
     return recentItems.length ? [{ id: 'recent', name: t('Recent'), count: recentItems.length }, ...list] : list;
   }, [menu.data, recent, allItems, t]);
@@ -74,8 +96,12 @@ export function Component() {
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (q) return allItems.filter((i) => i.code.toLowerCase() === q || i.name.toLowerCase().includes(q) || i.code.toLowerCase().startsWith(q));
-    if (activeTab === 'recent') return recent.map((id) => allItems.find((i) => i.menuItemId === id)).filter((i): i is MenuItemDto => !!i);
+    if (q)
+      return allItems.filter(
+        (i) => i.code.toLowerCase() === q || i.name.toLowerCase().includes(q) || i.code.toLowerCase().startsWith(q),
+      );
+    if (activeTab === 'recent')
+      return recent.map((id) => allItems.find((i) => i.menuItemId === id)).filter((i): i is MenuItemDto => !!i);
     return (menu.data ?? []).find((c) => String(c.categoryId) === activeTab)?.items ?? [];
   }, [search, allItems, activeTab, recent, menu.data]);
 
@@ -92,13 +118,23 @@ export function Component() {
     touchRecent(item.menuItemId);
   };
 
-  /** Typing an exact item code and pressing Enter adds it (FR-ORD-01). */
+  /** Typing an exact item code and pressing Enter adds it (FR-ORD-01). Returns true when the item was added. */
   const addByCode = (text: string) => {
-    const item = allItems.find((i) => i.code.toLowerCase() === text.trim().toLowerCase());
-    if (!item) return;
-    if (!item.isAvailable) return notify.warning(t('{{name}} is not available (86)', { name: item.name }));
+    const code = text.trim();
+    if (!code) return false;
+    const item = allItems.find((i) => i.code.toLowerCase() === code.toLowerCase());
+    if (!item) {
+      notify.warning(t('No menu item has the code {{code}}', { code }));
+      return false;
+    }
+    if (!item.isAvailable) {
+      notify.warning(t('{{name}} is not available (86)', { name: item.name }));
+      return false;
+    }
+    if (!open) return false;
     add(item);
     setSearch('');
+    return true;
   };
 
   const o = order.data;
@@ -109,7 +145,12 @@ export function Component() {
   const send = async () => {
     try {
       const res = await sendKot.mutateAsync(lines);
-      cart.clear(userId, orderId);
+      // only the lines that were sent: a line added while the request ran stays in the cart
+      cart.removeLines(
+        userId,
+        orderId,
+        lines.map((l) => l.clientLineId),
+      );
       setSheetOpen(false);
       if (res.queued) notify.warning(t('Saved offline'), t('The KOT will be sent when the connection returns.'));
       else notify.success(t('KOT sent'));
@@ -134,23 +175,57 @@ export function Component() {
   if (order.isLoading || menu.isLoading) return <LoadingState rows={8} />;
   if (order.error || !o) return <ErrorState problem={order.error} onRetry={() => void order.refetch()} />;
 
+  const rates = settings.data
+    ? { serviceChargePct: settings.data.serviceChargeRate, vatPct: settings.data.vatRate }
+    : null;
+  // the phone cart button shows the same estimate and the same quantity count as the cart panel and Send KOT (PM-11)
+  const cartTotal = rates
+    ? estimateCart(o, lines, rates).grandTotal
+    : [...liveItems(o).map((i) => dec(i.lineTotal)), ...lines.map(lineAmount)].reduce((s, v) => s.plus(v), dec(0));
+  const cartQty = totalQuantity([...liveItems(o), ...lines]);
+
   const cartActions = (
     <>
       <Button size="lg" onClick={() => void send()} disabled={!canSend || !open} loading={sendKot.isPending}>
-        <Send />{t('Send KOT')}{lines.length > 0 && ` (${lines.reduce((s, l) => s + l.quantity, 0)})`}
+        <Send />
+        {t('Send KOT')}
+        {lines.length > 0 && ` (${formatQty(totalQuantity(lines))})`}
       </Button>
       <div className="grid grid-cols-2 gap-2">
-        <Button variant="secondary" disabled={!open || !online || !!o.billRequestedAt || sendKot.isPending || lines.length > 0}
-          title={lines.length > 0 ? t('Send or remove the unsent items first.') : undefined} loading={requestBill.isPending} onClick={() => requestBill.mutate(undefined, { onSuccess: () => notify.success(t('Bill requested')), onError: (e) => showProblem(e) })}>
-          <BellRing />{o.billRequestedAt ? t('Bill requested') : t('Request bill')}
+        <Button
+          variant="secondary"
+          disabled={!open || !online || !!o.billRequestedAt || sendKot.isPending || lines.length > 0}
+          title={lines.length > 0 ? t('Send or remove the unsent items first.') : undefined}
+          loading={requestBill.isPending}
+          onClick={() =>
+            requestBill.mutate(undefined, {
+              onSuccess: () => notify.success(t('Bill requested')),
+              onError: (e) => showProblem(e),
+            })
+          }
+        >
+          <BellRing />
+          {o.billRequestedAt ? t('Bill requested') : t('Request bill')}
         </Button>
         {canBill ? (
-          <Button variant="secondary" disabled={!open || !online || sendKot.isPending} loading={generateBill.isPending} onClick={() => void makeBill()} title="F4">
-            <ReceiptText />{t('Generate bill')}
+          <Button
+            variant="secondary"
+            disabled={!open || !online || sendKot.isPending}
+            loading={generateBill.isPending}
+            onClick={() => void makeBill()}
+            title="F4"
+          >
+            <ReceiptText />
+            {t('Generate bill')}
           </Button>
         ) : (
-          <Button variant="danger-outline" disabled={!open || o.items.some((i) => i.status !== 'Pending' && i.status !== 'Void')} onClick={() => setCancelling(true)}>
-            <XCircle />{t('Cancel order')}
+          <Button
+            variant="danger-outline"
+            disabled={!open || o.items.some((i) => i.status !== 'Pending' && i.status !== 'Void')}
+            onClick={() => setCancelling(true)}
+          >
+            <XCircle />
+            {t('Cancel order')}
           </Button>
         )}
       </div>
@@ -161,7 +236,7 @@ export function Component() {
     <CartPanel
       order={o}
       lines={lines}
-      rates={settings.data ? { serviceChargePct: settings.data.serviceChargeRate, vatPct: settings.data.vatRate } : null}
+      rates={rates}
       onQuantity={(l, q) => cart.setQuantity(userId, orderId, l.clientLineId, q)}
       onNote={setNoteFor}
       onRemove={(l) => cart.remove(userId, orderId, l.clientLineId)}
@@ -172,58 +247,110 @@ export function Component() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex flex-wrap items-center gap-3 border-b border-border bg-white px-4 py-2">
-        <Button asChild variant="ghost" size="icon"><Link to={o.tableNo ? '/tables' : '/orders/new'} aria-label={o.tableNo ? t('Back to tables') : t('Back to orders')}><ArrowLeft /></Link></Button>
+      <header className="border-border flex flex-wrap items-center gap-3 border-b bg-white px-4 py-2">
+        <Button asChild variant="ghost" size="icon">
+          <Link
+            to={o.tableNo ? '/tables' : '/orders/new'}
+            aria-label={o.tableNo ? t('Back to tables') : t('Back to orders')}
+          >
+            <ArrowLeft />
+          </Link>
+        </Button>
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-lg font-semibold">
             {o.tableNo ? t('Table {{no}}', { no: o.tableNo }) : t(o.orderType)} · #{o.orderNo}
           </h1>
-          <p className="text-xs text-muted">
+          <p className="text-muted text-xs">
             {o.tableNo && (o.guestCount === 1 ? t('1 guest') : t('{{n}} guests', { n: o.guestCount }))}
             {o.tableNo && o.waiterName && ' · '}
-            {o.waiterName}{o.customerName && ` · ${o.customerName}`}
+            {o.waiterName}
+            {o.customerName && ` · ${o.customerName}`}
           </p>
         </div>
         <StatusBadge status={o.status} />
         {o.bills.length > 0 && (
-          <Button asChild size="sm" variant="secondary"><Link to={`/billing/${o.bills[0]!.billId}`}>{t('Open bill')}</Link></Button>
+          <Button asChild size="sm" variant="secondary">
+            <Link to={`/billing/${o.bills[0]!.billId}`}>{t('Open bill')}</Link>
+          </Button>
         )}
       </header>
       {others.length > 0 && (
         <div className="flex items-center gap-2 bg-amber-50 px-4 py-2 text-sm text-amber-900" role="status">
           <AlertTriangle className="size-4 shrink-0" aria-hidden />
-          {t('Another user left {{count}} unsent lines on this order on this device. They were not sent.', { count: others.reduce((s, c) => s + c.lines.length, 0) })}
-          <Button size="sm" variant="ghost" onClick={() => others.forEach((c) => cart.clear(c.userId, c.orderId))}>{t('Discard them')}</Button>
+          {t('Another user left {{count}} unsent lines on this order on this device. They were not sent.', {
+            count: others.reduce((s, c) => s + c.lines.length, 0),
+          })}
+          <Button size="sm" variant="ghost" onClick={() => setDiscarding(true)}>
+            {t('Discard them')}
+          </Button>
         </div>
       )}
-      {!open && <p className="bg-primary-tint px-4 py-2 text-sm text-primary">{t('This order is {{status}} and cannot be changed.', { status: t(o.status) })}</p>}
-      <div className="grid min-h-0 flex-1 gap-0 pos:grid-cols-[200px_minmax(0,1fr)_380px] tablet:grid-cols-[minmax(0,1fr)_340px]">
-        <aside className="border-b border-border bg-canvas p-3 tablet:col-span-2 pos:col-span-1 pos:border-r pos:border-b-0">
-          <CategoryTabs tabs={tabs} value={activeTab} onChange={(id) => { setCategory(id); setSearch(''); }} />
+      {!open && (
+        <p className="bg-primary-tint text-primary px-4 py-2 text-sm">
+          {t('This order is {{status}} and cannot be changed.', { status: t(o.status) })}
+        </p>
+      )}
+      <div className="pos:grid-cols-[200px_minmax(0,1fr)_380px] tablet:grid-cols-[minmax(0,1fr)_340px] grid min-h-0 flex-1 gap-0">
+        <aside className="border-border bg-canvas tablet:col-span-2 pos:col-span-1 pos:border-r pos:border-b-0 border-b p-3">
+          <CategoryTabs
+            tabs={tabs}
+            value={activeTab}
+            onChange={(id) => {
+              setCategory(id);
+              setSearch('');
+            }}
+          />
         </aside>
         <section aria-label={t('Menu')} className="min-h-0 space-y-3 overflow-y-auto p-3">
-          <SearchBox value={search} onChange={setSearch} onEnter={addByCode} placeholder={t('Search menu or type an item code')} />
-          <MenuGrid items={visible} onAdd={open ? add : () => undefined} onLongPress={canManageMenu ? setEightySix : undefined} />
+          <SearchBox
+            value={search}
+            onChange={setSearch}
+            onEnter={addByCode}
+            placeholder={t('Search menu or type an item code')}
+          />
+          <MenuGrid
+            items={visible}
+            onAdd={open ? add : () => undefined}
+            onLongPress={canManageMenu ? setEightySix : undefined}
+          />
         </section>
-        <aside className="hidden min-h-0 border-l border-border bg-white tablet:block">{panel}</aside>
+        <aside className="border-border tablet:block hidden min-h-0 border-l bg-white">{panel}</aside>
       </div>
-      <div className="sticky bottom-0 border-t border-border bg-white p-3 tablet:hidden">
+      <div className="border-border tablet:hidden sticky bottom-0 border-t bg-white p-3">
         <Button size="lg" className="w-full" onClick={() => setSheetOpen(true)}>
-          <ShoppingCart />{t('Cart')} ({lines.length + o.items.filter((i) => i.status !== 'Void').length})
-          <Money value={o.items.filter((i) => i.status !== 'Void').reduce((s, i) => s + i.lineTotal, 0) + lines.reduce((s, l) => s + l.unitPrice * l.quantity, 0)} className="ml-auto" />
+          <ShoppingCart />
+          {t('Cart')} ({formatQty(cartQty)})
+          <Money value={cartTotal} className="ml-auto" />
         </Button>
       </div>
       <Dialog open={sheetOpen} onOpenChange={setSheetOpen}>
-        <DialogContent sheet size="md" title={t('Cart')} className="h-[85dvh]">{panel}</DialogContent>
+        <DialogContent sheet size="md" title={t('Cart')} className="h-[85dvh]">
+          {panel}
+        </DialogContent>
       </Dialog>
 
-      {noteFor && <ItemNoteDialog name={noteFor.name} value={noteFor.note} onSave={(n) => cart.setNote(userId, orderId, noteFor.clientLineId, n)} onClose={() => setNoteFor(null)} />}
+      {noteFor && (
+        <ItemNoteDialog
+          name={noteFor.name}
+          value={noteFor.note}
+          onSave={(n) => cart.setNote(userId, orderId, noteFor.clientLineId, n)}
+          onClose={() => setNoteFor(null)}
+        />
+      )}
 
       <ConfirmDialog
         open={!!voiding}
         onOpenChange={(v) => !v && setVoiding(null)}
-        title={voiding?.status === 'Pending' ? t('Remove {{name}}?', { name: voiding?.name }) : t('Void {{name}}?', { name: voiding?.name })}
-        description={voiding?.status === 'Pending' ? t('It was not sent to the kitchen yet.') : t('The kitchen gets a cancellation KOT. A manager PIN may be needed.')}
+        title={
+          voiding?.status === 'Pending'
+            ? t('Remove {{name}}?', { name: voiding?.name })
+            : t('Void {{name}}?', { name: voiding?.name })
+        }
+        description={
+          voiding?.status === 'Pending'
+            ? t('It was not sent to the kitchen yet.')
+            : t('The kitchen gets a cancellation KOT. A manager PIN may be needed.')
+        }
         confirmLabel={voiding?.status === 'Pending' ? t('Remove') : t('Void item')}
         danger
         requireReason={voiding?.status !== 'Pending'}
@@ -236,6 +363,15 @@ export function Component() {
             throw e;
           }
         }}
+      />
+      <ConfirmDialog
+        open={discarding}
+        onOpenChange={setDiscarding}
+        title={t("Discard the other user's unsent lines?")}
+        description={t('They were never sent to the kitchen and cannot be recovered.')}
+        confirmLabel={t('Discard them')}
+        danger
+        onConfirm={() => others.forEach((c) => cart.clear(c.userId, c.orderId))}
       />
       <ConfirmDialog
         open={cancelling}
@@ -260,7 +396,11 @@ export function Component() {
         <ConfirmDialog
           open={!!eightySix}
           onOpenChange={(v) => !v && setEightySix(null)}
-          title={eightySix?.isAvailable ? t('Mark {{name}} as sold out (86)?', { name: eightySix?.name }) : t('Make {{name}} available again?', { name: eightySix?.name })}
+          title={
+            eightySix?.isAvailable
+              ? t('Mark {{name}} as sold out (86)?', { name: eightySix?.name })
+              : t('Make {{name}} available again?', { name: eightySix?.name })
+          }
           confirmLabel={eightySix?.isAvailable ? t('Mark sold out') : t('Make available')}
           onConfirm={async () => {
             try {

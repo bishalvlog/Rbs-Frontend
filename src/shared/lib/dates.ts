@@ -4,10 +4,28 @@ import NepaliDate from 'nepali-date-converter';
 /** Restaurant time zone (NFR-CMP-02): business dates, BS dates and fiscal years are Kathmandu dates. */
 export const TIME_ZONE = 'Asia/Kathmandu';
 
-const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
+const ymd = new Intl.DateTimeFormat('en-CA', {
+  timeZone: TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
 const hm = new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false });
 
-export const BS_MONTHS = ['Baisakh', 'Jestha', 'Asar', 'Shrawan', 'Bhadra', 'Asoj', 'Kartik', 'Mangsir', 'Poush', 'Magh', 'Falgun', 'Chaitra'];
+export const BS_MONTHS = [
+  'Baisakh',
+  'Jestha',
+  'Asar',
+  'Shrawan',
+  'Bhadra',
+  'Asoj',
+  'Kartik',
+  'Mangsir',
+  'Poush',
+  'Magh',
+  'Falgun',
+  'Chaitra',
+];
 
 const toDate = (d: Date | string) => (typeof d === 'string' ? new Date(d) : d);
 
@@ -38,7 +56,8 @@ export function toBs(d: Date | string): BsDate {
   return { year: nd.getYear(), month: nd.getMonth() + 1, day: nd.getDate() };
 }
 
-export const formatBs = (bs: BsDate) => `${bs.year}-${String(bs.month).padStart(2, '0')}-${String(bs.day).padStart(2, '0')}`;
+export const formatBs = (bs: BsDate) =>
+  `${bs.year}-${String(bs.month).padStart(2, '0')}-${String(bs.day).padStart(2, '0')}`;
 
 /** AD calendar date ("YYYY-MM-DD") of a BS date. */
 export function bsToAdIso(bs: BsDate): string {
@@ -78,3 +97,19 @@ export const kathmanduInputToUtc = (local: string) => new Date(`${local}:00+05:4
 
 /** A UTC instant as a "YYYY-MM-DDTHH:mm" value for a datetime-local input, in Kathmandu time. */
 export const utcToKathmanduInput = (d: Date | string) => `${localIsoDate(d)}T${localTime(d)}`;
+
+/**
+ * A "YYYY-MM-DD" value from a URL or an input, or null when it is empty, malformed, not a real calendar date
+ * or outside the BS calendar range (toBs would throw a RangeError on it).
+ */
+export function validIsoDate(v: string | null | undefined): string | null {
+  if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  const d = calendarDate(v);
+  if (Number.isNaN(d.getTime()) || format(d, 'yyyy-MM-dd') !== v) return null;
+  try {
+    toBs(`${v}T12:00:00Z`);
+  } catch {
+    return null;
+  }
+  return v;
+}

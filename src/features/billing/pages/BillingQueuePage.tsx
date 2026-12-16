@@ -29,9 +29,15 @@ export function Component() {
   const [selected, setSelected] = useState<number | null>(null);
   const [splitting, setSplitting] = useState(false);
   const generate = useGenerateBills();
-  const order = useQuery({ queryKey: qk.orders.detail(selected ?? 0), queryFn: () => billingApi.order(selected!), enabled: !!selected });
+  const order = useQuery({
+    queryKey: qk.orders.detail(selected ?? 0),
+    queryFn: () => billingApi.order(selected!),
+    enabled: !!selected,
+  });
 
-  const orders = [...(awaiting.data ?? [])].sort((a, b) => Number(!!b.billRequestedAt) - Number(!!a.billRequestedAt) || a.orderedAt.localeCompare(b.orderedAt));
+  const orders = [...(awaiting.data ?? [])].sort(
+    (a, b) => Number(!!b.billRequestedAt) - Number(!!a.billRequestedAt) || a.orderedAt.localeCompare(b.orderedAt),
+  );
   const o = order.data;
   const unsent = !!o?.items.some((i) => i.status === 'Pending');
   const billable = !!o?.items.some((i) => i.status !== 'Void' && i.status !== 'Pending');
@@ -52,15 +58,22 @@ export function Component() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title={t('Billing')} description={t('F2 new takeaway order · F4 generate bill · F8 pay · F9 print')} />
-      <div className="grid gap-4 pos:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <PageHeader
+        title={t('Billing')}
+        description={t('F2 new takeaway order · F4 generate bill · F8 pay · F9 print')}
+      />
+      <div className="pos:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] grid gap-4">
         <div className="space-y-4">
           <Card>
             <CardHeader title={t('Waiting for a bill')} />
-            {awaiting.isLoading ? <LoadingState rows={4} /> : awaiting.error ? <ErrorState problem={awaiting.error} onRetry={() => void awaiting.refetch()} /> : orders.length === 0 ? (
+            {awaiting.isLoading ? (
+              <LoadingState rows={4} />
+            ) : awaiting.error ? (
+              <ErrorState problem={awaiting.error} onRetry={() => void awaiting.refetch()} />
+            ) : orders.length === 0 ? (
               <EmptyState title={t('No open orders')} />
             ) : (
-              <ul className="divide-y divide-border" role="listbox" aria-label={t('Orders waiting for a bill')}>
+              <ul className="divide-border divide-y" role="listbox" aria-label={t('Orders waiting for a bill')}>
                 {orders.map((x) => (
                   <li key={x.orderId}>
                     <button
@@ -68,14 +81,28 @@ export function Component() {
                       role="option"
                       aria-selected={selected === x.orderId}
                       onClick={() => setSelected(x.orderId)}
-                      className={cn('flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2 text-left', selected === x.orderId ? 'bg-primary-tint' : 'hover:bg-canvas')}
+                      className={cn(
+                        'flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2 text-left',
+                        selected === x.orderId ? 'bg-primary-tint' : 'hover:bg-canvas',
+                      )}
                     >
                       <span>
-                        <span className="font-semibold">{x.tableNo ? t('Table {{no}}', { no: x.tableNo }) : t(x.orderType)}</span> · #{x.orderNo}
-                        <span className="block text-xs text-muted">{localTime(x.orderedAt)} · {x.waiterName ?? '—'} · {t('{{n}} items', { n: x.itemCount })}{x.pendingItems > 0 && ` · ${t('{{n}} not sent', { n: x.pendingItems })}`}</span>
+                        <span className="font-semibold">
+                          {x.tableNo ? t('Table {{no}}', { no: x.tableNo }) : t(x.orderType)}
+                        </span>{' '}
+                        · #{x.orderNo}
+                        <span className="text-muted block text-xs">
+                          {localTime(x.orderedAt)} · {x.waiterName ?? '—'} · {t('{{n}} items', { n: x.itemCount })}
+                          {x.pendingItems > 0 && ` · ${t('{{n}} not sent', { n: x.pendingItems })}`}
+                        </span>
                       </span>
                       <span className="flex items-center gap-2">
-                        {x.billRequestedAt && <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-xs text-white"><BellRing className="size-3" aria-hidden />{t('Requested')}</span>}
+                        {x.billRequestedAt && (
+                          <span className="bg-primary inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs text-white">
+                            <BellRing className="size-3" aria-hidden />
+                            {t('Requested')}
+                          </span>
+                        )}
                         <Money value={x.estimatedTotal} className="font-semibold" />
                       </span>
                     </button>
@@ -86,18 +113,32 @@ export function Component() {
           </Card>
           <Card>
             <CardHeader title={t('Waiting for payment')} />
-            {unpaid.isLoading ? <LoadingState rows={3} /> : !unpaid.data?.length ? (
-              <p className="p-4 text-sm text-muted">{t('No unpaid bills.')}</p>
+            {unpaid.isLoading ? (
+              <LoadingState rows={3} />
+            ) : unpaid.error && !unpaid.data ? (
+              <ErrorState problem={unpaid.error} onRetry={() => void unpaid.refetch()} />
+            ) : !unpaid.data?.length ? (
+              <p className="text-muted p-4 text-sm">{t('No unpaid bills.')}</p>
             ) : (
-              <ul className="divide-y divide-border">
+              <ul className="divide-border divide-y">
                 {unpaid.data.map((b) => (
                   <li key={b.billId}>
-                    <button type="button" onClick={() => navigate(`/billing/${b.billId}`)} className="flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2 text-left hover:bg-canvas">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/billing/${b.billId}`)}
+                      className="hover:bg-canvas flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2 text-left"
+                    >
                       <span>
                         <span className="font-semibold">{t('Invoice {{no}}', { no: b.invoiceNo })}</span>
-                        <span className="block text-xs text-muted">#{b.orderNo}{b.tableNo && ` · ${t('Table {{no}}', { no: b.tableNo })}`} · {localTime(b.billDate)}</span>
+                        <span className="text-muted block text-xs">
+                          #{b.orderNo}
+                          {b.tableNo && ` · ${t('Table {{no}}', { no: b.tableNo })}`} · {localTime(b.billDate)}
+                        </span>
                       </span>
-                      <span className="flex items-center gap-2"><StatusBadge status={b.status} /><Money value={b.grandTotal - b.paidAmount} className="font-semibold" /></span>
+                      <span className="flex items-center gap-2">
+                        <StatusBadge status={b.status} />
+                        <Money value={b.grandTotal - b.paidAmount} className="font-semibold" />
+                      </span>
                     </button>
                   </li>
                 ))}
@@ -106,30 +147,57 @@ export function Component() {
           </Card>
         </div>
         <Card className="self-start">
-          <CardHeader title={o ? (o.tableNo ? t('Table {{no}}', { no: o.tableNo }) : t(o.orderType)) + ` · #${o.orderNo}` : t('Order')} />
+          <CardHeader
+            title={
+              o ? (o.tableNo ? t('Table {{no}}', { no: o.tableNo }) : t(o.orderType)) + ` · #${o.orderNo}` : t('Order')
+            }
+          />
           {!selected ? (
-            <p className="p-6 text-center text-sm text-muted">{t('Pick an order to bill.')}</p>
+            <p className="text-muted p-6 text-center text-sm">{t('Pick an order to bill.')}</p>
           ) : order.isLoading ? (
             <LoadingState rows={4} />
-          ) : o ? (
+          ) : !o ? (
+            <ErrorState problem={order.error} onRetry={() => void order.refetch()} />
+          ) : (
             <div className="p-4">
-              <ul className="divide-y divide-border text-sm">
-                {o.items.filter((i) => i.status !== 'Void').map((i) => (
-                  <li key={i.orderItemId} className="flex justify-between gap-2 py-2">
-                    <span>{formatQty(i.quantity)} × {i.name} {i.status === 'Pending' && <StatusBadge status="Pending" />}</span>
-                    <Money value={i.lineTotal} />
-                  </li>
-                ))}
+              <ul className="divide-border divide-y text-sm">
+                {o.items
+                  .filter((i) => i.status !== 'Void')
+                  .map((i) => (
+                    <li key={i.orderItemId} className="flex justify-between gap-2 py-2">
+                      <span>
+                        {formatQty(i.quantity)} × {i.name} {i.status === 'Pending' && <StatusBadge status="Pending" />}
+                      </span>
+                      <Money value={i.lineTotal} />
+                    </li>
+                  ))}
               </ul>
-              {unsent && <p className="mt-3 rounded-[6px] bg-amber-50 p-3 text-sm text-amber-900">{t('Some items were not sent to the kitchen. Send or remove them before billing.')}</p>}
-              <Button size="lg" className="mt-4 w-full" disabled={!billable || unsent || !online} onClick={() => setSplitting(true)}>
-                <ReceiptText />{t('Generate bill')} · F4
+              {unsent && (
+                <p className="mt-3 rounded-[6px] bg-amber-50 p-3 text-sm text-amber-900">
+                  {t('Some items were not sent to the kitchen. Send or remove them before billing.')}
+                </p>
+              )}
+              <Button
+                size="lg"
+                className="mt-4 w-full"
+                disabled={!billable || unsent || !online}
+                onClick={() => setSplitting(true)}
+              >
+                <ReceiptText />
+                {t('Generate bill')} · F4
               </Button>
             </div>
-          ) : null}
+          )}
         </Card>
       </div>
-      {splitting && o && <SplitBillDialog order={o} busy={generate.isPending} onConfirm={(c) => void confirm(c)} onClose={() => setSplitting(false)} />}
+      {splitting && o && (
+        <SplitBillDialog
+          order={o}
+          busy={generate.isPending}
+          onConfirm={(c) => void confirm(c)}
+          onClose={() => setSplitting(false)}
+        />
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { refreshSession } from '@/api/client';
+import { toProblem } from '@/api/problem';
 import { qk } from '@/api/queryKeys';
 import type { LoginResponse } from '@/api/types';
 import { useAuthStore } from '@/stores/authStore';
@@ -19,7 +20,8 @@ async function completeSignIn(res: LoginResponse) {
 export function useLogin() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (body: { username: string; password: string; rememberMe: boolean }) => completeSignIn(await authApi.login(body)),
+    mutationFn: async (body: { username: string; password: string; rememberMe: boolean }) =>
+      completeSignIn(await authApi.login(body)),
     onSuccess: () => qc.clear(),
   });
 }
@@ -44,7 +46,12 @@ export function useLogout() {
 }
 
 export const usePinUsers = (outletId: number | null) =>
-  useQuery({ queryKey: [...qk.pinUsers, outletId], queryFn: () => authApi.pinUsers(outletId!), enabled: !!outletId, staleTime: 5 * 60_000 });
+  useQuery({
+    queryKey: [...qk.pinUsers, outletId],
+    queryFn: () => authApi.pinUsers(outletId!),
+    enabled: !!outletId,
+    staleTime: 5 * 60_000,
+  });
 
 export const useChangePassword = () => useMutation({ mutationFn: authApi.changePassword });
 export const useChangePin = () => useMutation({ mutationFn: authApi.changePin });
@@ -79,7 +86,11 @@ export function useSessionBootstrap() {
     if (!expiresAt) return;
     const due = new Date(expiresAt).getTime() - Date.now() - 60_000;
     const run = () => {
-      if (document.visibilityState === 'visible') refreshSession().catch(() => useAuthStore.getState().logout('expired'));
+      if (document.visibilityState !== 'visible') return;
+      refreshSession().catch((e: unknown) => {
+        // offline is not "signed out": keep the session (and the offline queue usable); the 401 retry refreshes later
+        if (!toProblem(e).network) useAuthStore.getState().logout('expired');
+      });
     };
     const timer = setTimeout(run, Math.max(due, 0));
     const onVisible = () => {

@@ -12,6 +12,10 @@
   --color-primary: #1e3a5f;
   --color-primary-hover: #152b47;
   --color-primary-tint: #e3e9f1;
+  --color-scrollbar: #cbd5e1;
+  --color-scrollbar-hover: #94a3b8;
+  --color-scrollbar-dark: rgb(255 255 255 / 0.28);
+  --color-scrollbar-dark-hover: rgb(255 255 255 / 0.45);
   --color-ink: #0f172a;
   --color-muted: #475569;
   --color-border: #e2e8f0;
@@ -53,12 +57,77 @@
 }
 
 @layer base {
-  html { color: var(--color-ink); background: var(--color-canvas); -webkit-tap-highlight-color: transparent; }
-  body { font-size: 14px; }
-  :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-  [data-pos] { font-size: 16px; }
+  html {
+    color: var(--color-ink);
+    background: var(--color-canvas);
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    font-size: 14px;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+  [data-pos] {
+    font-size: 16px;
+  }
+
+  /*
+   * Scrollbars: thin, rounded, in the border grey, on a transparent track, everywhere (page, tables, tab rows,
+   * dialogs). Light on the navy sidebar and the dark kitchen screen. Firefox and Chromium 121+ use the standard
+   * properties; Safari and older Chromium use the ::-webkit-scrollbar rules below.
+   */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-scrollbar) transparent;
+  }
+  .scrollbar-dark,
+  .scrollbar-dark *,
+  [data-kds],
+  [data-kds] * {
+    scrollbar-color: var(--color-scrollbar-dark) transparent;
+  }
+  @supports not (scrollbar-color: auto) {
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      border-radius: 9999px;
+      border: 2px solid transparent;
+      background: var(--color-scrollbar) padding-box;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background-color: var(--color-scrollbar-hover);
+    }
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+    .scrollbar-dark ::-webkit-scrollbar-thumb,
+    .scrollbar-dark::-webkit-scrollbar-thumb,
+    [data-kds] ::-webkit-scrollbar-thumb {
+      background-color: var(--color-scrollbar-dark);
+    }
+    .scrollbar-dark ::-webkit-scrollbar-thumb:hover,
+    .scrollbar-dark::-webkit-scrollbar-thumb:hover {
+      background-color: var(--color-scrollbar-dark-hover);
+    }
+  }
+  /* The main content area keeps room for its scrollbar, so pages do not shift sideways when they grow long. */
+  .scroll-area {
+    scrollbar-gutter: stable;
+  }
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 

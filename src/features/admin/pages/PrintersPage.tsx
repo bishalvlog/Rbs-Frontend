@@ -17,7 +17,6 @@ import { applyServerErrors } from '@/shared/lib/formErrors';
 import { blankToNull } from '@/shared/lib/validation';
 import { adminApi, type PrinterInput } from '../api';
 import { ActiveBadge } from '../components/ActiveBadge';
-import { AdminNav } from '../components/AdminNav';
 import { useAdminMutation, usePrinters, useStations } from '../hooks';
 import { printerSchema, type PrinterForm } from '../schemas';
 
@@ -30,8 +29,15 @@ export function Component() {
   const remove = useAdminMutation((id: number) => adminApi.printers.remove(id), qk.printers);
   return (
     <div>
-      <PageHeader title={t('Administration')} actions={<Button onClick={() => setEditing({})}><Plus />{t('New printer')}</Button>} />
-      <AdminNav />
+      <PageHeader
+        title={t('Printers')}
+        actions={
+          <Button onClick={() => setEditing({})}>
+            <Plus />
+            {t('New printer')}
+          </Button>
+        }
+      />
       <DataTable<PrinterDto>
         data={list.data}
         loading={list.isLoading}
@@ -42,14 +48,34 @@ export function Component() {
         columns={[
           { header: t('Name'), accessorKey: 'name' },
           { header: t('Address'), accessorKey: 'address' },
-          { header: t('Used for'), accessorKey: 'kitchenStationName', cell: (c) => c.row.original.kitchenStationName ?? t('Receipts and bills') },
+          {
+            header: t('Used for'),
+            accessorKey: 'kitchenStationName',
+            cell: (c) => c.row.original.kitchenStationName ?? t('Receipts and bills'),
+          },
           { header: t('Paper'), accessorKey: 'paperWidthMm', cell: (c) => `${c.row.original.paperWidthMm} mm` },
-          { header: t('Status'), accessorKey: 'isActive', cell: (c) => <ActiveBadge active={c.row.original.isActive} /> },
+          {
+            header: t('Status'),
+            accessorKey: 'isActive',
+            cell: (c) => <ActiveBadge active={c.row.original.isActive} />,
+          },
           {
             id: 'actions',
             header: '',
             enableSorting: false,
-            cell: (c) => <Button size="icon" variant="ghost" aria-label={t('Delete {{name}}', { name: c.row.original.name })} onClick={(ev) => { ev.stopPropagation(); setDeleting(c.row.original); }}><Trash2 /></Button>,
+            cell: (c) => (
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label={t('Delete {{name}}', { name: c.row.original.name })}
+                onClick={(ev) => {
+                  ev.stopPropagation();
+                  setDeleting(c.row.original);
+                }}
+              >
+                <Trash2 />
+              </Button>
+            ),
           },
         ]}
       />
@@ -92,7 +118,12 @@ function PrinterDialog({ printer, onClose }: { printer?: PrinterDto; onClose: ()
   const msg = (m?: string) => (m ? t(m) : undefined);
   const submit = form.handleSubmit(async (v) => {
     try {
-      await save.mutateAsync({ ...v, name: v.name.trim(), address: blankToNull(v.address), kitchenStationId: v.kitchenStationId ? Number(v.kitchenStationId) : null });
+      await save.mutateAsync({
+        ...v,
+        name: v.name.trim(),
+        address: blankToNull(v.address),
+        kitchenStationId: v.kitchenStationId ? Number(v.kitchenStationId) : null,
+      });
       notify.success(t('Printer saved'));
       onClose();
     } catch (err) {
@@ -100,14 +131,31 @@ function PrinterDialog({ printer, onClose }: { printer?: PrinterDto; onClose: ()
     }
   });
   return (
-    <FormDialog title={printer ? t('Edit printer') : t('New printer')} pending={save.isPending} onSubmit={(ev) => void submit(ev)} onClose={onClose}>
+    <FormDialog
+      title={printer ? t('Edit printer') : t('New printer')}
+      pending={save.isPending}
+      onSubmit={(ev) => void submit(ev)}
+      onClose={onClose}
+    >
       <FormGrid>
-        <FormField label={t('Name')} error={msg(e.name?.message)}><Input {...form.register('name')} /></FormField>
-        <FormField label={t('Network address')} hint={t('IP or host name, for example 192.168.1.50:9100')} error={msg(e.address?.message)}><Input {...form.register('address')} /></FormField>
+        <FormField label={t('Name')} error={msg(e.name?.message)}>
+          <Input {...form.register('name')} />
+        </FormField>
+        <FormField
+          label={t('Network address')}
+          hint={t('IP or host name, for example 192.168.1.50:9100')}
+          error={msg(e.address?.message)}
+        >
+          <Input {...form.register('address')} />
+        </FormField>
         <FormField label={t('Used for')}>
           <Select {...form.register('kitchenStationId')}>
             <option value="">{t('Receipts and bills')}</option>
-            {(stations.data ?? []).map((s) => <option key={s.kitchenStationId} value={s.kitchenStationId}>{t('KOTs for {{name}}', { name: s.name })}</option>)}
+            {(stations.data ?? []).map((s) => (
+              <option key={s.kitchenStationId} value={s.kitchenStationId}>
+                {t('KOTs for {{name}}', { name: s.name })}
+              </option>
+            ))}
           </Select>
         </FormField>
         <FormField label={t('Paper width')}>
