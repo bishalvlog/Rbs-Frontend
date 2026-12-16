@@ -7,10 +7,21 @@ export const me = (over: Partial<MeDto> = {}): MeDto => ({
   role: 'Cashier',
   outletId: 1,
   outletName: 'Thamel Kitchen',
-  permissions: ['bill.create', 'payment.create', 'shift.manage', 'order.create', 'table.view', 'discount.apply', 'bill.print', 'customer.view'],
+  permissions: [
+    'bill.create',
+    'payment.create',
+    'shift.manage',
+    'order.create',
+    'table.view',
+    'discount.apply',
+    'bill.print',
+    'customer.view',
+  ],
   mustChangePassword: false,
   hasPin: true,
   outlets: [{ outletId: 1, name: 'Thamel Kitchen' }],
+  tenant: 'default',
+  features: [],
   ...over,
 });
 
@@ -52,7 +63,20 @@ export const order = (over: Partial<OrderDto> = {}): OrderDto => ({
   billRequestedAt: null,
   reservationId: null,
   depositAvailable: 0,
-  items: [orderItem(), orderItem({ orderItemId: 2, menuItemId: 11, code: 'COKE', name: 'Coke 250ml', quantity: 3, unitPrice: 60, lineTotal: 180, isServiceChargeable: false, kitchenStationCode: 'BAR' })],
+  items: [
+    orderItem(),
+    orderItem({
+      orderItemId: 2,
+      menuItemId: 11,
+      code: 'COKE',
+      name: 'Coke 250ml',
+      quantity: 3,
+      unitPrice: 60,
+      lineTotal: 180,
+      isServiceChargeable: false,
+      kitchenStationCode: 'BAR',
+    }),
+  ],
   kots: [],
   bills: [],
   rowVersion: 'AAAAAAAAB9E=',
@@ -102,6 +126,8 @@ export const bill = (over: Partial<BillDto> = {}): BillDto => ({
   payments: [],
   creditNotes: [],
   rowVersion: 'AAAAAAAAB9E=',
+  offerPointsRedeemed: 0,
+  customerIsMember: false,
   ...over,
 });
 

@@ -24,11 +24,20 @@ export const Perm = {
   ReportView: 'report.view',
   SettingsManage: 'settings.manage',
   UserManage: 'user.manage',
+  RoleManage: 'role.manage',
   AuditView: 'audit.view',
+  ErrorView: 'error.view',
+  ErrorManage: 'error.manage',
   OutletSwitch: 'outlet.switch',
 } as const;
 
 export type PermCode = (typeof Perm)[keyof typeof Perm];
 
 /** Actions a manager can approve on the spot with a PIN (FR-AUTH-05). */
-export const OVERRIDABLE: readonly string[] = [Perm.OrderVoid, Perm.BillVoid, Perm.BillRefund, Perm.BillReprint, Perm.DiscountApprove];
+export const OVERRIDABLE: readonly string[] = [
+  Perm.OrderVoid,
+  Perm.BillVoid,
+  Perm.BillRefund,
+  Perm.BillReprint,
+  Perm.DiscountApprove,
+];

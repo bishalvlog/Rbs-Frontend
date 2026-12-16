@@ -19,7 +19,8 @@ async function completeSignIn(res: LoginResponse) {
 export function useLogin() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (body: { username: string; password: string; rememberMe: boolean }) => completeSignIn(await authApi.login(body)),
+    mutationFn: async (body: { username: string; password: string; rememberMe: boolean }) =>
+      completeSignIn(await authApi.login(body)),
     onSuccess: () => qc.clear(),
   });
 }
@@ -44,7 +45,27 @@ export function useLogout() {
 }
 
 export const usePinUsers = (outletId: number | null) =>
-  useQuery({ queryKey: [...qk.pinUsers, outletId], queryFn: () => authApi.pinUsers(outletId!), enabled: !!outletId, staleTime: 5 * 60_000 });
+  useQuery({
+    queryKey: [...qk.pinUsers, outletId],
+    queryFn: () => authApi.pinUsers(outletId!),
+    enabled: !!outletId,
+    staleTime: 5 * 60_000,
+  });
+
+/**
+ * The signed-in user's navigation menu from the server: only the active screens their role may view, nested.
+ * Keyed on the permissions too, so a role change refetches it; editing the menu invalidates it through qk.navMenus.
+ */
+export function useMyMenu() {
+  const userId = useAuthStore((s) => s.user?.userId);
+  const permissions = useAuthStore((s) => s.permissions);
+  return useQuery({
+    queryKey: qk.myMenu(userId, permissions.join(',')),
+    queryFn: authApi.menu,
+    enabled: !!userId,
+    staleTime: 5 * 60_000,
+  });
+}
 
 export const useChangePassword = () => useMutation({ mutationFn: authApi.changePassword });
 export const useChangePin = () => useMutation({ mutationFn: authApi.changePin });
@@ -79,7 +100,8 @@ export function useSessionBootstrap() {
     if (!expiresAt) return;
     const due = new Date(expiresAt).getTime() - Date.now() - 60_000;
     const run = () => {
-      if (document.visibilityState === 'visible') refreshSession().catch(() => useAuthStore.getState().logout('expired'));
+      if (document.visibilityState === 'visible')
+        refreshSession().catch(() => useAuthStore.getState().logout('expired'));
     };
     const timer = setTimeout(run, Math.max(due, 0));
     const onVisible = () => {

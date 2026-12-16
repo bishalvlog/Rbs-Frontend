@@ -44,6 +44,8 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/api': { target: backend, changeOrigin: false },
         '/hubs': { target: backend, ws: true, changeOrigin: false },
+        // background jobs dashboard (Hangfire), opened from the error log by users with error.manage
+        '/hangfire': { target: backend, changeOrigin: false },
       },
     },
     build: {
@@ -55,10 +57,16 @@ export default defineConfig(({ mode }) => {
           codeSplitting: {
             groups: [
               { name: 'react', test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/ },
-              { name: 'data', test: /node_modules[\\/](@tanstack|axios|zustand|@microsoft[\\/]signalr|idb-keyval)[\\/]/ },
+              {
+                name: 'data',
+                test: /node_modules[\\/](@tanstack|axios|zustand|@microsoft[\\/]signalr|idb-keyval)[\\/]/,
+              },
               { name: 'ui', test: /node_modules[\\/](radix-ui|@radix-ui|lucide-react|sonner|@floating-ui)[\\/]/ },
               { name: 'forms', test: /node_modules[\\/](react-hook-form|@hookform|zod)[\\/]/ },
-              { name: 'i18n-dates', test: /node_modules[\\/](i18next|react-i18next|date-fns|nepali-date-converter|decimal\.js)[\\/]/ },
+              {
+                name: 'i18n-dates',
+                test: /node_modules[\\/](i18next|react-i18next|date-fns|nepali-date-converter|decimal\.js)[\\/]/,
+              },
             ],
           },
         },

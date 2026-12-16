@@ -12,29 +12,41 @@ export function showProblem(error: unknown, fallback?: string) {
   if (p.cancelled) return;
   const t = i18n.t.bind(i18n);
   if (p.network) {
-    toast.error(t('No connection to the server'), { description: t('Check the network and try again.') });
+    const check = t('Check the network and try again.');
+    toast.error(t('No connection to the server'), {
+      description: p.referenceId ? `${check} ${t('Reference')}: ${p.referenceId}` : check,
+    });
     return;
   }
   switch (p.status) {
     case 400: {
       const first = Object.values(p.errors ?? {})[0]?.[0];
-      toast.error(p.title === 'One or more validation errors occurred.' ? t('Please check the form') : p.title, { description: first ?? p.detail });
+      toast.error(p.title === 'One or more validation errors occurred.' ? t('Please check the form') : p.title, {
+        description: first ?? p.detail,
+      });
       return;
     }
     case 403:
       toast.error(t("You don't have permission"), { description: p.detail ?? p.permission });
       return;
     case 409:
-      toast.warning(t('This record was changed by someone else'), { description: t('It has been reloaded. Please check and try again.') });
+      toast.warning(t('This record was changed by someone else'), {
+        description: t('It has been reloaded. Please check and try again.'),
+      });
       return;
     case 423:
       toast.error(p.title, { description: p.detail });
       return;
     default:
       if (p.status >= 500) {
-        reportError(error, { correlationId: p.correlationId, status: p.status });
+        // the API client already put the failure in the error log; this only feeds Sentry when it is set up
+        void reportError(error, { correlationId: p.correlationId, status: p.status, server: false });
         toast.error(fallback ?? t('Server error, please retry'), {
-          description: p.correlationId ? `${t('Support reference')}: ${p.correlationId}` : p.detail,
+          description: p.referenceId
+            ? `${t('Reference')}: ${p.referenceId}`
+            : p.correlationId
+              ? `${t('Support reference')}: ${p.correlationId}`
+              : p.detail,
         });
         return;
       }
@@ -50,5 +62,7 @@ export const notify = {
 
 export function Toaster() {
   // Expanded: stacked toasts stay fully legible instead of fading behind the newest one.
-  return <Sonner position="top-right" richColors closeButton expand visibleToasts={3} toastOptions={{ duration: 5000 }} />;
+  return (
+    <Sonner position="top-right" richColors closeButton expand visibleToasts={3} toastOptions={{ duration: 5000 }} />
+  );
 }

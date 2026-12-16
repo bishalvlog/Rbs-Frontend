@@ -302,6 +302,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/menu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The signed-in user's sidebar: the screens they may open, nested, with the actions allowed on each. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["UserMenuDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/pin-users": {
         parameters: {
             query?: never;
@@ -920,6 +956,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/client-errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Accepted */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ClientErrorAccepted"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/customers": {
         parameters: {
             query?: never;
@@ -927,12 +998,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** Search customers by phone or name; membersOnly=true lists only loyalty members (to attach one to a bill). */
         get: {
             parameters: {
                 query?: {
                     search?: string;
                     page?: number;
                     pageSize?: number;
+                    membersOnly?: boolean;
                 };
                 header?: never;
                 path?: never;
@@ -1079,6 +1152,128 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}/membership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The customer joins the loyalty programme (opt-in). */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}/loyalty": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every points change (earned, redeemed, reversed, adjusted), newest first. */
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfLoyaltyTxnDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/customers/{id}/loyalty-adjustments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["LoyaltyAdjustmentRequest"];
+                    "text/json": components["schemas"]["LoyaltyAdjustmentRequest"];
+                    "application/*+json": components["schemas"]["LoyaltyAdjustmentRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CustomerDto"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -1272,6 +1467,167 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/error-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    from?: string;
+                    to?: string;
+                    type?: components["schemas"]["ErrorType"][];
+                    severity?: components["schemas"]["ErrorSeverity"][];
+                    status?: components["schemas"]["ErrorStatus"][];
+                    module?: string;
+                    userId?: number;
+                    search?: string;
+                    page?: number;
+                    pageSize?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfErrorLogSummaryDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/error-logs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorLogDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/error-logs/modules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string[];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/error-logs/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ErrorStatusRequest"];
+                    "text/json": components["schemas"]["ErrorStatusRequest"];
+                    "application/*+json": components["schemas"]["ErrorStatusRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorLogDto"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
     "/api/v1/inventory/items": {
         parameters: {
             query?: never;
@@ -1459,6 +1815,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/kitchen-stations/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    pageSize?: number;
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfKitchenStationDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/kitchen-stations/{id}": {
         parameters: {
             query?: never;
@@ -1466,7 +1861,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["KitchenStationDto"];
+                    };
+                };
+            };
+        };
         put: {
             parameters: {
                 query?: never;
@@ -1496,7 +1912,26 @@ export interface paths {
             };
         };
         post?: never;
-        delete?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -2123,6 +2558,188 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/nav-menus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NavMenuDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveNavMenuRequest"];
+                    "text/json": components["schemas"]["SaveNavMenuRequest"];
+                    "application/*+json": components["schemas"]["SaveNavMenuRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NavMenuDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/nav-menus/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    pageSize?: number;
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfNavMenuDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/nav-menus/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NavMenuDto"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveNavMenuRequest"];
+                    "text/json": components["schemas"]["SaveNavMenuRequest"];
+                    "application/*+json": components["schemas"]["SaveNavMenuRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["NavMenuDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders": {
         parameters: {
             query?: never;
@@ -2686,6 +3303,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/printers/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    pageSize?: number;
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfPrinterDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/printers/{id}": {
         parameters: {
             query?: never;
@@ -2693,7 +3349,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PrinterDto"];
+                    };
+                };
+            };
+        };
         put: {
             parameters: {
                 query?: never;
@@ -2734,8 +3411,8 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description OK */
-                200: {
+                /** @description No Content */
+                204: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -2772,6 +3449,53 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/outlets/{outletId}/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    outletId: number;
+                    kind: components["schemas"]["OutletImageKind"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": string;
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProblemDetails"];
+                    };
                 };
             };
         };
@@ -3407,6 +4131,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/roles/{id}/menu-access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The role's View / Add / Edit / Delete grid over the navigation menu. */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoleMenuAccessDto"];
+                    };
+                };
+            };
+        };
+        /** Ticks or clears grid cells (null leaves a cell as it is); grants and removes the mapped permission codes. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveRoleMenuAccessRequest"];
+                    "text/json": components["schemas"]["SaveRoleMenuAccessRequest"];
+                    "application/*+json": components["schemas"]["SaveRoleMenuAccessRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["RoleMenuAccessDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/roles": {
         parameters: {
             query?: never;
@@ -3467,7 +4257,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/permissions": {
+    "/api/v1/roles/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -3478,7 +4268,9 @@ export interface paths {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    id: number;
+                };
                 cookie?: never;
             };
             requestBody?: never;
@@ -3489,27 +4281,11 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["PermissionDto"][];
+                        "application/json": components["schemas"]["RoleDto"];
                     };
                 };
             };
         };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/roles/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
         put: {
             parameters: {
                 query?: never;
@@ -3538,6 +4314,60 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/permissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PermissionDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -3601,6 +4431,76 @@ export interface paths {
         };
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/outlet/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Uploads or replaces the outlet's logo (PNG, JPEG or WebP, up to 1 MB) or banner (up to 3 MB): kind is logo or
+         *     banner, and the picture goes as multipart/form-data in a field named "file".
+         */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: components["schemas"]["OutletImageKind"];
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file?: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OutletSettingsDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        /** Removes the outlet's logo or banner; the app falls back to its default look. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    kind: components["schemas"]["OutletImageKind"];
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["OutletSettingsDto"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -4057,6 +4957,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/suppliers/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    pageSize?: number;
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfSupplierDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/suppliers/{id}": {
         parameters: {
             query?: never;
@@ -4064,7 +5003,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SupplierDto"];
+                    };
+                };
+            };
+        };
         put: {
             parameters: {
                 query?: never;
@@ -4094,7 +5054,143 @@ export interface paths {
             };
         };
         post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SystemSettingDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system-settings/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** forOutlet=false sets the global value (admins only); true sets this outlet's override. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SaveSystemSettingRequest"];
+                    "text/json": components["schemas"]["SaveSystemSettingRequest"];
+                    "application/*+json": components["schemas"]["SaveSystemSettingRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SystemSettingDto"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system-settings/{key}/outlet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Removes this outlet's override so the global value applies again. */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    key: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SystemSettingDto"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -4325,6 +5421,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/taxes/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    page?: number;
+                    pageSize?: number;
+                    search?: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PagedResultOfTaxDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/taxes/{id}": {
         parameters: {
             query?: never;
@@ -4332,7 +5467,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TaxDto"];
+                    };
+                };
+            };
+        };
         put: {
             parameters: {
                 query?: never;
@@ -4362,7 +5518,26 @@ export interface paths {
             };
         };
         post?: never;
-        delete?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -4733,6 +5908,9 @@ export interface components {
             payments: components["schemas"]["PaymentDto"][];
             creditNotes: components["schemas"]["CreditNoteDto"][];
             rowVersion: string;
+            /** Format: int32 */
+            offerPointsRedeemed: number;
+            customerIsMember: boolean;
         };
         BillItemDto: {
             /** Format: int32 */
@@ -4797,6 +5975,9 @@ export interface components {
         ChangePinRequest: {
             currentPassword: string;
             newPin: string;
+        };
+        ClientErrorAccepted: {
+            referenceId: string;
         };
         CloseShiftRequest: {
             counted: components["schemas"]["CountedAmount"][];
@@ -4870,6 +6051,9 @@ export interface components {
             dateOfBirth?: string | null;
             /** Format: double */
             creditOutstanding: number;
+            isMember: boolean;
+            /** Format: date-time */
+            memberSince?: string | null;
         };
         CustomerHistoryDto: {
             customer: components["schemas"]["CustomerDto"];
@@ -4904,6 +6088,8 @@ export interface components {
             /** Format: double */
             yesterdaySales: number;
         };
+        /** @enum {string} */
+        DiscountAppliesTo: "Bill" | "Items";
         DiscountDto: {
             /** Format: int32 */
             discountId: number;
@@ -4924,6 +6110,11 @@ export interface components {
             validTo?: string | null;
             requiresApproval: boolean;
             isActive: boolean;
+            appliesTo: components["schemas"]["DiscountAppliesTo"];
+            menuItemIds: number[];
+            categoryIds: number[];
+            /** Format: int32 */
+            pointsCost: number;
         };
         /** @enum {string} */
         DiscountScope: "Bill" | "Items";
@@ -4932,6 +6123,89 @@ export interface components {
         EmailBillRequest: {
             to: string;
         };
+        ErrorLogDto: {
+            /** Format: int64 */
+            errorLogId: number;
+            referenceId: string;
+            correlationId?: string | null;
+            errorType: components["schemas"]["ErrorType"];
+            severity: components["schemas"]["ErrorSeverity"];
+            errorCode?: string | null;
+            source: components["schemas"]["ErrorSource"];
+            fingerprint?: string | null;
+            userMessage?: string | null;
+            errorMessage: string;
+            exceptionType?: string | null;
+            innerException?: string | null;
+            stackTrace?: string | null;
+            module?: string | null;
+            className?: string | null;
+            methodName?: string | null;
+            pageUrl?: string | null;
+            httpMethod?: string | null;
+            endpoint?: string | null;
+            /** Format: int32 */
+            statusCode?: number | null;
+            queryParams?: string | null;
+            requestBody?: string | null;
+            /** Format: int32 */
+            durationMs?: number | null;
+            /** Format: int32 */
+            userId?: number | null;
+            userName?: string | null;
+            userRole?: string | null;
+            /** Format: int32 */
+            outletId?: number | null;
+            ipAddress?: string | null;
+            userAgent?: string | null;
+            environment: string;
+            appVersion?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            status: components["schemas"]["ErrorStatus"];
+            /** Format: int32 */
+            resolvedBy?: number | null;
+            resolvedByName?: string | null;
+            /** Format: date-time */
+            resolvedAt?: string | null;
+            resolutionNote?: string | null;
+            related: components["schemas"]["ErrorLogSummaryDto"][];
+        };
+        ErrorLogSummaryDto: {
+            /** Format: int64 */
+            errorLogId: number;
+            referenceId: string;
+            /** Format: date-time */
+            createdAt: string;
+            errorType: components["schemas"]["ErrorType"];
+            severity: components["schemas"]["ErrorSeverity"];
+            status: components["schemas"]["ErrorStatus"];
+            source: components["schemas"]["ErrorSource"];
+            module?: string | null;
+            /** Format: int32 */
+            statusCode?: number | null;
+            httpMethod?: string | null;
+            endpoint?: string | null;
+            errorMessage: string;
+            /** Format: int32 */
+            userId?: number | null;
+            userName?: string | null;
+            userRole?: string | null;
+            /** Format: int32 */
+            outletId?: number | null;
+        };
+        /** @enum {string} */
+        ErrorSeverity: "Info" | "Warning" | "Error" | "Critical";
+        /** @enum {string} */
+        ErrorSource: "Backend" | "Frontend";
+        /** @enum {string} */
+        ErrorStatus: "New" | "InProgress" | "Resolved" | "Ignored";
+        ErrorStatusRequest: {
+            status: components["schemas"]["ErrorStatus"];
+            resolutionNote?: string | null;
+        };
+        /** @enum {string} */
+        ErrorType: "Api" | "User" | "Database" | "External" | "Frontend" | "Job";
         GenerateBillRequest: {
             mode: components["schemas"]["SplitMode"];
             /** Format: int32 */
@@ -5086,17 +6360,29 @@ export interface components {
             reorderLevel: number;
             unit: string;
         };
+        LoyaltyAdjustmentRequest: {
+            /** Format: int32 */
+            points: number;
+            reason: string;
+        };
         LoyaltyTxnDto: {
             /** Format: int64 */
             id: number;
+            type: components["schemas"]["LoyaltyTxnType"];
             /** Format: int32 */
             billId?: number | null;
+            invoiceNo?: string | null;
             /** Format: int32 */
             points: number;
             reason: string;
             /** Format: date-time */
             createdAt: string;
+            /** Format: int32 */
+            createdByUserId?: number | null;
+            createdByName?: string | null;
         };
+        /** @enum {string} */
+        LoyaltyTxnType: "Earned" | "Redeemed" | "Reversed" | "Adjusted";
         MeDto: {
             /** Format: int32 */
             userId: number;
@@ -5110,6 +6396,20 @@ export interface components {
             mustChangePassword: boolean;
             hasPin: boolean;
             outlets: components["schemas"]["OutletRef"][];
+            tenant: string;
+            features: string[];
+        };
+        MenuAccessChange: {
+            /** Format: int32 */
+            navMenuId: number;
+            view?: boolean | null;
+            add?: boolean | null;
+            edit?: boolean | null;
+            delete?: boolean | null;
+        };
+        MenuActionAccess: {
+            applies: boolean;
+            granted: boolean;
         };
         MenuCategoryDto: {
             /** Format: int32 */
@@ -5154,6 +6454,23 @@ export interface components {
             method: string;
             /** Format: double */
             amount: number;
+        };
+        NavMenuDto: {
+            /** Format: int32 */
+            navMenuId: number;
+            /** Format: int32 */
+            parentId?: number | null;
+            key: string;
+            title: string;
+            route?: string | null;
+            icon?: string | null;
+            /** Format: int32 */
+            sortOrder: number;
+            isActive: boolean;
+            viewPermissions: string[];
+            addPermissions: string[];
+            editPermissions: string[];
+            deletePermissions: string[];
         };
         OpenOrderRequest: {
             orderType: components["schemas"]["OrderType"];
@@ -5282,6 +6599,8 @@ export interface components {
         };
         /** @enum {string} */
         OrderType: "DineIn" | "Takeaway" | "Delivery";
+        /** @enum {string} */
+        OutletImageKind: "Logo" | "Banner";
         OutletRef: {
             /** Format: int32 */
             outletId: number;
@@ -5316,6 +6635,8 @@ export interface components {
             /** Format: int32 */
             kotRedMinutes: number;
             currentFiscalYear: string;
+            logoUrl?: string | null;
+            bannerUrl?: string | null;
         };
         OverrideTokenDto: {
             token: string;
@@ -5350,8 +6671,71 @@ export interface components {
             /** Format: int32 */
             pageSize: number;
         };
+        PagedResultOfErrorLogSummaryDto: {
+            items: components["schemas"]["ErrorLogSummaryDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+        };
+        PagedResultOfKitchenStationDto: {
+            items: components["schemas"]["KitchenStationDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+        };
+        PagedResultOfLoyaltyTxnDto: {
+            items: components["schemas"]["LoyaltyTxnDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+        };
+        PagedResultOfNavMenuDto: {
+            items: components["schemas"]["NavMenuDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+        };
+        PagedResultOfPrinterDto: {
+            items: components["schemas"]["PrinterDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+        };
         PagedResultOfStockTransactionDto: {
             items: components["schemas"]["StockTransactionDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+        };
+        PagedResultOfSupplierDto: {
+            items: components["schemas"]["SupplierDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+        };
+        PagedResultOfTaxDto: {
+            items: components["schemas"]["TaxDto"][];
             /** Format: int32 */
             total: number;
             /** Format: int32 */
@@ -5385,6 +6769,7 @@ export interface components {
         PermissionDto: {
             code: string;
             description?: string | null;
+            group: string;
         };
         PinLoginRequest: {
             /** Format: int32 */
@@ -5432,6 +6817,16 @@ export interface components {
             /** Format: int32 */
             paperWidthMm: number;
             isActive: boolean;
+        };
+        ProblemDetails: {
+            type?: string | null;
+            title?: string | null;
+            /** Format: int32 */
+            status?: number | null;
+            detail?: string | null;
+            instance?: string | null;
+        } & {
+            [key: string]: unknown;
         };
         PurchaseOrderDto: {
             /** Format: int32 */
@@ -5562,6 +6957,30 @@ export interface components {
             permissions: string[];
             /** Format: int32 */
             userCount: number;
+            isSuperAdmin: boolean;
+            allOutlets: boolean;
+        };
+        RoleMenuAccessDto: {
+            /** Format: int32 */
+            roleId: number;
+            roleName: string;
+            isSuperAdmin: boolean;
+            menus: components["schemas"]["RoleMenuAccessRow"][];
+            otherPermissions: string[];
+        };
+        RoleMenuAccessRow: {
+            /** Format: int32 */
+            navMenuId: number;
+            /** Format: int32 */
+            parentId?: number | null;
+            key: string;
+            title: string;
+            /** Format: int32 */
+            sortOrder: number;
+            view: components["schemas"]["MenuActionAccess"];
+            add: components["schemas"]["MenuActionAccess"];
+            edit: components["schemas"]["MenuActionAccess"];
+            delete: components["schemas"]["MenuActionAccess"];
         };
         SaveCategoryRequest: {
             name: string;
@@ -5597,6 +7016,11 @@ export interface components {
             requiresApproval: boolean;
             isActive: boolean;
             allOutlets: boolean;
+            appliesTo: components["schemas"]["DiscountAppliesTo"];
+            menuItemIds?: number[] | null;
+            categoryIds?: number[] | null;
+            /** Format: int32 */
+            pointsCost: number;
         };
         SaveInventoryItemRequest: {
             name: string;
@@ -5632,6 +7056,21 @@ export interface components {
             imageUrl?: string | null;
             /** Format: int32 */
             sortOrder: number;
+        };
+        SaveNavMenuRequest: {
+            /** Format: int32 */
+            parentId?: number | null;
+            key: string;
+            title: string;
+            route?: string | null;
+            icon?: string | null;
+            /** Format: int32 */
+            sortOrder: number;
+            isActive: boolean;
+            viewPermissions?: string[] | null;
+            addPermissions?: string[] | null;
+            editPermissions?: string[] | null;
+            deletePermissions?: string[] | null;
         };
         SaveOutletSettingsRequest: {
             name: string;
@@ -5696,10 +7135,14 @@ export interface components {
             depositMethod?: components["schemas"]["PaymentMethod"];
             depositReference?: string | null;
         };
+        SaveRoleMenuAccessRequest: {
+            menus: components["schemas"]["MenuAccessChange"][];
+        };
         SaveRoleRequest: {
             name: string;
             description?: string | null;
             permissions: string[];
+            allOutlets?: boolean | null;
         };
         SaveStaffRequest: {
             fullName: string;
@@ -5718,6 +7161,10 @@ export interface components {
             address?: string | null;
             isActive: boolean;
             allOutlets: boolean;
+        };
+        SaveSystemSettingRequest: {
+            value: string;
+            forOutlet: boolean;
         };
         SaveTableRequest: {
             tableNo: string;
@@ -5753,6 +7200,8 @@ export interface components {
         SetTableStatusRequest: {
             status: components["schemas"]["TableStatus"];
         };
+        /** @enum {string} */
+        SettingType: "Bool" | "Int";
         ShiftDto: {
             /** Format: int32 */
             shiftId: number;
@@ -5890,6 +7339,20 @@ export interface components {
             isActive: boolean;
             allOutlets: boolean;
         };
+        SystemSettingDto: {
+            key: string;
+            type: components["schemas"]["SettingType"];
+            description: string;
+            defaultValue: string;
+            globalValue?: string | null;
+            outletOverridable: boolean;
+            outletValue?: string | null;
+            effectiveValue: string;
+            /** Format: int32 */
+            min?: number | null;
+            /** Format: int32 */
+            max?: number | null;
+        };
         TableDto: {
             /** Format: int32 */
             tableId: number;
@@ -5989,6 +7452,18 @@ export interface components {
             lockoutEnd?: string | null;
             /** Format: int32 */
             outletId: number;
+        };
+        UserMenuDto: {
+            /** Format: int32 */
+            navMenuId: number;
+            key: string;
+            title: string;
+            route?: string | null;
+            icon?: string | null;
+            canAdd: boolean;
+            canEdit: boolean;
+            canDelete: boolean;
+            children: components["schemas"]["UserMenuDto"][];
         };
         VerifyPinRequest: {
             /** Format: int32 */
