@@ -47,15 +47,15 @@ describe('NavigationEditorPage', { timeout: 20_000 }, () => {
 
     expect(await screen.findByRole('button', { name: 'Move Tables up' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Navigation menu' })).toBeInTheDocument();
-    expect(rowNames().slice(0, 2)).toEqual(['Dashboard', 'Tables']);
+    expect(rowNames().slice(0, 3)).toEqual(['Home', 'Dashboard', 'Tables']);
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Move Dashboard up' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Move Home up' })).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: 'Move Tables up' }));
-    expect(rowNames().slice(0, 2)).toEqual(['Tables', 'Dashboard']);
+    expect(rowNames().slice(0, 3)).toEqual(['Home', 'Tables', 'Dashboard']);
     expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Move Tables down' }));
-    expect(rowNames().slice(0, 2)).toEqual(['Dashboard', 'Tables']);
+    expect(rowNames().slice(0, 3)).toEqual(['Home', 'Dashboard', 'Tables']);
     expect(screen.queryByText('Unsaved changes')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Move Tables up' }));
@@ -66,7 +66,7 @@ describe('NavigationEditorPage', { timeout: 20_000 }, () => {
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Navigation menu saved', expect.anything()));
     expect(body!.reports).toEqual(savedReports);
-    expect(body!.nav.slice(0, 2).map((e) => e.key)).toEqual(['tables', 'dashboard']);
+    expect(body!.nav.slice(0, 3).map((e) => e.key)).toEqual(['home', 'tables', 'dashboard']);
     expect(body!.nav.find((e) => e.key === 'billing')).toEqual({
       key: 'billing',
       label: 'Cash desk',
@@ -74,7 +74,7 @@ describe('NavigationEditorPage', { timeout: 20_000 }, () => {
       section: null,
     });
     expect(body!.nav.find((e) => e.key === 'reservations')?.hidden).toBe(true);
-    expect(body!.nav).toHaveLength(14);
+    expect(body!.nav).toHaveLength(15);
     expect(gets).toBeGreaterThan(1);
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
@@ -110,7 +110,7 @@ describe('NavigationEditorPage', { timeout: 20_000 }, () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Saving the layout is not available yet');
     // the edit is kept
-    expect(rowNames()[0]).toBe('Tables');
+    expect(rowNames()[1]).toBe('Tables');
   });
 
   it('resets to the defaults after confirmation by saving an empty navigation list', async () => {
@@ -135,7 +135,7 @@ describe('NavigationEditorPage', { timeout: 20_000 }, () => {
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Default layout restored', expect.anything()));
     expect(body).toEqual({ nav: [], reports: savedReports });
-    expect(rowNames()[0]).toBe('Dashboard');
+    expect(rowNames()[0]).toBe('Home');
     expect(screen.queryByDisplayValue('Food')).not.toBeInTheDocument();
   });
 });

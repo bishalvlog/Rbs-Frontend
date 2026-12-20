@@ -8,11 +8,14 @@ import type { StaffDto } from '@/api/types';
 import { DataTable } from '@/shared/components/DataTable';
 import { DualDate } from '@/shared/components/DualDate';
 import { FormDialog } from '@/shared/components/FormDialog';
+import { DateField } from '@/shared/components/DateInput';
 import { FormField, FormGrid, SwitchField } from '@/shared/components/FormField';
 import { PageHeader } from '@/shared/components/PageHeader';
 import { notify } from '@/shared/components/ProblemToast';
 import { Button } from '@/shared/components/ui/button';
+import { Avatar } from '@/shared/components/ui/display';
 import { Input } from '@/shared/components/ui/input';
+import { todayIso } from '@/shared/lib/dates';
 import { applyServerErrors } from '@/shared/lib/formErrors';
 import { blankToNull } from '@/shared/lib/validation';
 import { adminApi, type StaffInput } from '../api';
@@ -48,7 +51,12 @@ export function Component() {
           {
             header: t('Name'),
             accessorKey: 'fullName',
-            cell: (c) => <span className="font-medium">{c.row.original.fullName}</span>,
+            cell: (c) => (
+              <span className="flex items-center gap-3">
+                <Avatar name={c.row.original.fullName} className="size-9 text-xs" />
+                <span className="font-semibold">{c.row.original.fullName}</span>
+              </span>
+            ),
           },
           { header: t('Designation'), accessorKey: 'designation' },
           { header: t('Phone'), accessorKey: 'phone' },
@@ -119,7 +127,7 @@ function StaffDialog({ staff, onClose }: { staff?: StaffDto; onClose: () => void
           <Input inputMode="tel" {...form.register('phone')} />
         </FormField>
         <FormField label={t('Join date')}>
-          <Input type="date" {...form.register('joinDate')} />
+          <DateField control={form.control} name="joinDate" max={todayIso()} />
         </FormField>
         <SwitchField control={form.control} name="isActive" label={t('Active')} />
       </FormGrid>

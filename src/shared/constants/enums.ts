@@ -1,4 +1,12 @@
-import type { BillStatus, KotStatus, OrderType, PaymentMethod, PurchaseOrderStatus, StockTxnType, TableStatus } from '@/api/types';
+import type {
+  BillStatus,
+  KotStatus,
+  OrderType,
+  PaymentMethod,
+  PurchaseOrderStatus,
+  StockTxnType,
+  TableStatus,
+} from '@/api/types';
 import type { Schemas } from '@/api/types';
 
 /** Enums mirrored from Rbs.Domain/Enums (the API sends their names). */
@@ -35,9 +43,9 @@ export const STATUS_TONE: Record<AnyStatus, Tone> = {
   Pending: 'warning',
   Sent: 'info',
   Ready: 'success',
-  Served: 'neutral',
+  Served: 'info',
   Void: 'danger',
-  New: 'info',
+  New: 'neutral',
   Preparing: 'warning',
   Unpaid: 'warning',
   PartiallyPaid: 'warning',
@@ -54,6 +62,6 @@ export const STATUS_TONE: Record<AnyStatus, Tone> = {
   NoShow: 'danger',
   Available: 'success',
   Occupied: 'warning',
-  Reserved: 'primary',
+  Reserved: 'info',
   Cleaning: 'neutral',
 };

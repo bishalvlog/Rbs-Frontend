@@ -9,8 +9,13 @@ import { InvoiceReceipt } from './components/InvoiceReceipt';
 
 export const useBill = (id: number) =>
   useQuery({ queryKey: qk.bills.detail(id), queryFn: () => billingApi.get(id), enabled: id > 0 });
-export const useBills = (f: BillFilter) =>
-  useQuery({ queryKey: qk.bills.list({ ...f }), queryFn: () => billingApi.list(f), placeholderData: (p) => p });
+export const useBills = (f: BillFilter, enabled = true) =>
+  useQuery({
+    queryKey: qk.bills.list({ ...f }),
+    queryFn: () => billingApi.list(f),
+    placeholderData: (p) => p,
+    enabled,
+  });
 export const useDiscountSchemes = () =>
   useQuery({ queryKey: qk.discounts(true), queryFn: billingApi.discounts, staleTime: 10 * 60_000 });
 

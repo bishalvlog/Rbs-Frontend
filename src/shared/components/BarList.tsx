@@ -1,10 +1,16 @@
 import { useFormatMoney } from '@/shared/components/Money';
 
 /**
- * Single-series horizontal bars in one hue (magnitude, not identity): labels and values in text ink,
+ * Single-series horizontal bars in the accent orange on a light track (magnitude, not identity): labels and values in text ink,
  * bars thin with rounded ends. Each row is a list item so screen readers get label and value as text.
  */
-export function BarList({ rows, valueLabel }: { rows: { label: string; value: number; note?: string }[]; valueLabel: string }) {
+export function BarList({
+  rows,
+  valueLabel,
+}: {
+  rows: { label: string; value: number; note?: string }[];
+  valueLabel: string;
+}) {
   const money = useFormatMoney();
   const max = Math.max(...rows.map((r) => r.value), 1);
   return (
@@ -12,11 +18,14 @@ export function BarList({ rows, valueLabel }: { rows: { label: string; value: nu
       {rows.map((r) => (
         <li key={r.label} className="text-sm">
           <div className="mb-1 flex justify-between gap-2">
-            <span className="truncate">{r.label}{r.note && <span className="text-muted"> · {r.note}</span>}</span>
+            <span className="truncate">
+              {r.label}
+              {r.note && <span className="text-muted"> · {r.note}</span>}
+            </span>
             <span className="font-medium tabular-nums">{money(r.value)}</span>
           </div>
-          <div className="h-2 rounded-full bg-primary-tint" aria-hidden>
-            <div className="h-2 rounded-full bg-primary" style={{ width: `${(r.value / max) * 100}%` }} />
+          <div className="bg-neutral-tint h-2 rounded-full" aria-hidden>
+            <div className="bg-accent h-2 rounded-full" style={{ width: `${(r.value / max) * 100}%` }} />
           </div>
         </li>
       ))}

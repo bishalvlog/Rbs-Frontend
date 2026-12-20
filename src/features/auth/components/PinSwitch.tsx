@@ -63,8 +63,8 @@ export function PinSwitch({ outletId, onSignedIn }: { outletId: number | null; o
             }}
             aria-pressed={userId === u.userId}
             className={cn(
-              'min-h-14 rounded-[6px] border px-3 text-left',
-              userId === u.userId ? 'border-primary bg-primary-tint text-primary' : 'border-border',
+              'rounded-input min-h-14 border px-3 text-left',
+              userId === u.userId ? 'border-primary bg-primary-tint text-primary-ink' : 'border-border',
             )}
           >
             <span className="block font-semibold">{u.displayName}</span>
@@ -86,7 +86,7 @@ export function PinSwitch({ outletId, onSignedIn }: { outletId: number | null; o
               e.preventDefault();
               if (!e.repeat) void submit();
             }}
-            className="border-border h-12 w-full rounded-[6px] border text-center text-2xl tracking-[0.5em]"
+            className="border-border rounded-input h-12 w-full border text-center text-2xl tracking-[0.5em]"
             autoFocus
           />
           {error && (

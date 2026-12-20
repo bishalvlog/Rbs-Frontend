@@ -63,11 +63,11 @@ export function Component() {
           <div className="tablet:grid-cols-2 grid gap-3">
             <div>
               <div className="text-muted mb-1 text-xs font-semibold">{t('Before')}</div>
-              <pre className="bg-canvas max-h-64 overflow-auto rounded-[6px] p-2 text-xs">{pretty(r.oldValues)}</pre>
+              <pre className="bg-canvas rounded-input max-h-64 overflow-auto p-2 text-xs">{pretty(r.oldValues)}</pre>
             </div>
             <div>
               <div className="text-muted mb-1 text-xs font-semibold">{t('After')}</div>
-              <pre className="bg-canvas max-h-64 overflow-auto rounded-[6px] p-2 text-xs">{pretty(r.newValues)}</pre>
+              <pre className="bg-canvas rounded-input max-h-64 overflow-auto p-2 text-xs">{pretty(r.newValues)}</pre>
             </div>
           </div>
         )}

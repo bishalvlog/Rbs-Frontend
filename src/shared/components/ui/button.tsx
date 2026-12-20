@@ -4,14 +4,19 @@ import { Slot } from 'radix-ui';
 import type { ComponentProps } from 'react';
 import { cn } from '@/shared/lib/cn';
 
+/**
+ * Buttons (design brief): primary = the main action (orange, white text); dark = the strong secondary action on light
+ * screens (Send to kitchen, Print); secondary = outline; danger / danger-outline = destructive. Heights 44/48/52 px.
+ */
 export const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 rounded-[6px] font-medium whitespace-nowrap transition-colors select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-2 rounded-input font-semibold whitespace-nowrap transition-colors select-none disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
         primary: 'bg-primary text-white hover:bg-primary-hover',
-        secondary: 'border border-border bg-white text-ink hover:bg-canvas',
-        ghost: 'text-ink hover:bg-primary-tint',
+        dark: 'bg-dark text-white hover:bg-dark-hover',
+        secondary: 'border border-border bg-white text-ink hover:bg-surface-muted',
+        ghost: 'text-ink hover:bg-neutral-tint',
         danger: 'bg-danger text-white hover:bg-danger/90',
         'danger-outline': 'border border-danger/40 bg-white text-danger hover:bg-danger-tint',
         link: 'text-primary underline-offset-4 hover:underline',
@@ -20,7 +25,7 @@ export const buttonVariants = cva(
         sm: 'h-9 px-3 text-sm',
         md: 'h-11 px-4 text-sm', // 44 px touch target (NFR-USE-01)
         lg: 'h-12 px-5 text-base',
-        xl: 'h-14 px-6 text-lg',
+        xl: 'h-13 px-6 text-base',
         icon: 'size-11',
       },
     },
@@ -33,7 +38,17 @@ export interface ButtonProps extends ComponentProps<'button'>, VariantProps<type
   loading?: boolean;
 }
 
-export function Button({ className, variant, size, asChild, loading, disabled, children, type, ...props }: ButtonProps) {
+export function Button({
+  className,
+  variant,
+  size,
+  asChild,
+  loading,
+  disabled,
+  children,
+  type,
+  ...props
+}: ButtonProps) {
   const Comp = asChild ? Slot.Root : 'button';
   return (
     <Comp

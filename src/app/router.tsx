@@ -85,6 +85,7 @@ export const routes: RouteObject[] = [
                     children: [{ index: true, ...page(() => import('@/features/dashboard/pages/DashboardPage')) }],
                   },
                   { path: '/profile', ...page(() => import('@/features/auth/pages/ProfilePage')) },
+                  { path: '/home', ...page(() => import('@/features/dashboard/pages/HomePage')) },
                   guarded(Perm.BillPrint, [
                     { path: '/bills', ...page(() => import('@/features/billing/pages/BillHistoryPage')) },
                   ]),
@@ -100,6 +101,7 @@ export const routes: RouteObject[] = [
                   ]),
                   guarded(Perm.MenuManage, [
                     { path: '/menu', ...page(() => import('@/features/menu/pages/MenuPage')) },
+                    { path: '/menu/add-ons', ...page(() => import('@/features/menu/pages/ModifierGroupsPage')) },
                     { path: '/menu/items/:id/recipe', ...page(() => import('@/features/menu/pages/RecipePage')) },
                   ]),
                   guarded(Perm.StockView, [

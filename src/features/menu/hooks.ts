@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { REFERENCE_STALE_MS } from '@/api/polling';
 import { qk } from '@/api/queryKeys';
-import { menuApi, type CategoryInput, type MenuItemInput } from './api';
+import { menuApi, type CategoryInput, type MenuItemInput, type ModifierGroupInput } from './api';
 
 // Menu, taxes and stations change only from the admin screens, whose mutations invalidate them.
 const TEN_MIN = 10 * 60_000;
@@ -12,6 +12,8 @@ export const useTaxes = () => useQuery({ queryKey: qk.taxes, queryFn: menuApi.ta
 export const useActiveStations = () =>
   useQuery({ queryKey: qk.activeStations, queryFn: menuApi.stations, staleTime: REFERENCE_STALE_MS });
 export const useStockItems = () => useQuery({ queryKey: qk.inventory.items({}), queryFn: menuApi.stock });
+export const useModifierGroups = () =>
+  useQuery({ queryKey: qk.menu.modifierGroups(), queryFn: menuApi.modifierGroups, staleTime: TEN_MIN });
 export const useRecipe = (id: number) => useQuery({ queryKey: qk.menu.recipe(id), queryFn: () => menuApi.recipe(id) });
 
 function useMenuMutation<V>(fn: (v: V) => Promise<unknown>) {
@@ -25,6 +27,10 @@ export const useDeleteCategory = () => useMenuMutation((id: number) => menuApi.d
 export const useReorderCategories = () => useMenuMutation((ids: number[]) => menuApi.reorderCategories(ids));
 export const useSaveItem = () =>
   useMenuMutation(({ id, body }: { id?: number; body: MenuItemInput }) => menuApi.saveItem(id, body));
+// saving or deleting a group also refreshes the POS menu, whose items carry their groups
+export const useSaveModifierGroup = () =>
+  useMenuMutation(({ id, body }: { id?: number; body: ModifierGroupInput }) => menuApi.saveModifierGroup(id, body));
+export const useDeleteModifierGroup = () => useMenuMutation((id: number) => menuApi.deleteModifierGroup(id));
 export const useDeleteItem = () => useMenuMutation((id: number) => menuApi.deleteItem(id));
 export const useReorderItems = () => useMenuMutation((ids: number[]) => menuApi.reorderItems(ids));
 export const useSetAvailability = () =>

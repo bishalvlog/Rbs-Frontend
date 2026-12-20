@@ -54,7 +54,7 @@ export function SearchBox({
         }}
         placeholder={placeholder ?? t('Search')}
         aria-label={placeholder ?? t('Search')}
-        className="border-border focus-visible:border-primary h-11 w-full rounded-[6px] border bg-white pr-10 pl-9 focus-visible:outline-none"
+        className="border-border focus-visible:border-primary rounded-input h-11 w-full border bg-white pr-10 pl-9 focus-visible:outline-none"
       />
       {shortcut && (
         <kbd className="border-border text-muted absolute top-1/2 right-3 -translate-y-1/2 rounded border px-1.5 text-xs">

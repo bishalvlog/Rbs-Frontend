@@ -11,7 +11,8 @@ import { notify, showProblem } from '@/shared/components/ProblemToast';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/components/StatusPages';
 import { Button } from '@/shared/components/ui/button';
-import { Input, Label } from '@/shared/components/ui/input';
+import { DateInput } from '@/shared/components/DateInput';
+import { Label } from '@/shared/components/ui/input';
 import { Card, CardHeader, Checkbox } from '@/shared/components/ui/misc';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { useOutletSettings } from '@/shared/hooks/useOutletSettings';
@@ -50,13 +51,19 @@ export function Component() {
   const settings = useOutletSettings();
   const seat = useSeatReservation();
   const cancel = useCancelReservation();
-  const [editing, setEditing] = useState<{ reservation?: ReservationDto; preset?: { date: string; time: string; tableId?: number } } | null>(null);
+  const [editing, setEditing] = useState<{
+    reservation?: ReservationDto;
+    preset?: { date: string; time: string; tableId?: number };
+  } | null>(null);
   const [cancelling, setCancelling] = useState<ReservationDto | null>(null);
   const [refund, setRefund] = useState(true);
   const slot = settings.data?.reservationSlotMinutes ?? 90;
 
   const setDate = (d: string) => setParams({ date: d, view });
-  const active = useMemo(() => (list.data ?? []).filter((r) => r.status === 'Booked' || r.status === 'Seated'), [list.data]);
+  const active = useMemo(
+    () => (list.data ?? []).filter((r) => r.status === 'Booked' || r.status === 'Seated'),
+    [list.data],
+  );
 
   const seatNow = async (r: ReservationDto) => {
     try {
@@ -82,35 +89,73 @@ export function Component() {
   const actions = (r: ReservationDto) =>
     r.status === 'Booked' ? (
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" disabled={!r.tableId || date !== todayIso()} loading={seat.isPending && seat.variables?.reservationId === r.reservationId} onClick={() => void seatNow(r)}>{t('Seat now')}</Button>
-        <Button size="sm" variant="secondary" onClick={() => setEditing({ reservation: r })}>{t('Edit')}</Button>
-        <Button size="sm" variant="danger-outline" onClick={() => { setRefund(true); setCancelling(r); }}>{t('Cancel')}</Button>
+        <Button
+          size="sm"
+          disabled={!r.tableId || date !== todayIso()}
+          loading={seat.isPending && seat.variables?.reservationId === r.reservationId}
+          onClick={() => void seatNow(r)}
+        >
+          {t('Seat now')}
+        </Button>
+        <Button size="sm" variant="secondary" onClick={() => setEditing({ reservation: r })}>
+          {t('Edit')}
+        </Button>
+        <Button
+          size="sm"
+          variant="danger-outline"
+          onClick={() => {
+            setRefund(true);
+            setCancelling(r);
+          }}
+        >
+          {t('Cancel')}
+        </Button>
       </div>
     ) : r.status === 'Seated' && r.orderId ? (
-      <Button size="sm" variant="secondary" onClick={() => navigate(`/orders/${r.orderId}`)}>{t('Open order')}</Button>
+      <Button size="sm" variant="secondary" onClick={() => navigate(`/orders/${r.orderId}`)}>
+        {t('Open order')}
+      </Button>
     ) : null;
 
   return (
     <div>
       <PageHeader
         title={t('Reservations')}
-        actions={<Button onClick={() => setEditing({ preset: { date, time: '19:00' } })}><CalendarPlus />{t('New reservation')}</Button>}
+        actions={
+          <Button onClick={() => setEditing({ preset: { date, time: '19:00' } })}>
+            <CalendarPlus />
+            {t('New reservation')}
+          </Button>
+        }
       />
       <div className="mb-4 flex flex-wrap items-end gap-2">
-        <Button variant="secondary" size="icon" aria-label={t('Previous day')} onClick={() => setDate(shiftDay(date, -1))}><ChevronLeft /></Button>
+        <Button
+          variant="secondary"
+          size="icon"
+          aria-label={t('Previous day')}
+          onClick={() => setDate(shiftDay(date, -1))}
+        >
+          <ChevronLeft />
+        </Button>
         <div className="space-y-1">
           <Label htmlFor="res-day">{t('Date')}</Label>
-          <Input id="res-day" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} className="w-44" />
+          <DateInput id="res-day" value={date} onChange={(v) => v && setDate(v)} clearable={false} className="w-48" />
         </div>
-        <Button variant="secondary" size="icon" aria-label={t('Next day')} onClick={() => setDate(shiftDay(date, 1))}><ChevronRight /></Button>
-        <Button variant="ghost" onClick={() => setDate(todayIso())}>{t('Today')}</Button>
-        <DualDate value={date} className="ms-2 text-sm text-muted" />
+        <Button variant="secondary" size="icon" aria-label={t('Next day')} onClick={() => setDate(shiftDay(date, 1))}>
+          <ChevronRight />
+        </Button>
+        <Button variant="ghost" onClick={() => setDate(todayIso())}>
+          {t('Today')}
+        </Button>
+        <DualDate value={date} className="text-muted ms-2 text-sm" />
       </div>
 
       <Tabs value={view} onValueChange={(v) => setParams({ date, view: v })}>
         <TabsList>
           <TabsTrigger value="timeline">{t('Timeline')}</TabsTrigger>
-          <TabsTrigger value="list">{t('List')} ({active.length})</TabsTrigger>
+          <TabsTrigger value="list">
+            {t('List')} ({active.length})
+          </TabsTrigger>
         </TabsList>
         <TabsContent value="timeline">
           {list.isLoading || tables.isLoading ? (
@@ -136,30 +181,44 @@ export function Component() {
             <EmptyState title={t('No reservations for this day')} />
           ) : (
             <ul className="space-y-2">
-              {[...list.data].sort((a, b) => a.reservedFor.localeCompare(b.reservedFor)).map((r) => (
-                <li key={r.reservationId}>
-                  <Card className="flex flex-wrap items-center gap-4 p-3">
-                    <div className="w-16 text-lg font-semibold tabular-nums">{localTime(r.reservedFor)}</div>
-                    <div className="min-w-48 flex-1">
-                      <div className="font-medium">{r.customerName} · {t('{{n}} guests', { n: r.partySize })}</div>
-                      <div className="text-sm text-muted">
-                        {r.customerPhone} · {r.tableNo ? t('Table {{no}}', { no: r.tableNo }) : t('No table yet')}
-                        {r.advanceAmount > 0 && <> · {t('Deposit')} <Money value={r.advanceAmount} /></>}
+              {[...list.data]
+                .sort((a, b) => a.reservedFor.localeCompare(b.reservedFor))
+                .map((r) => (
+                  <li key={r.reservationId}>
+                    <Card className="flex flex-wrap items-center gap-4 p-3">
+                      <div className="w-16 text-lg font-semibold tabular-nums">{localTime(r.reservedFor)}</div>
+                      <div className="min-w-48 flex-1">
+                        <div className="font-medium">
+                          {r.customerName} · {t('{{n}} guests', { n: r.partySize })}
+                        </div>
+                        <div className="text-muted text-sm">
+                          {r.customerPhone} · {r.tableNo ? t('Table {{no}}', { no: r.tableNo }) : t('No table yet')}
+                          {r.advanceAmount > 0 && (
+                            <>
+                              {' '}
+                              · {t('Deposit')} <Money value={r.advanceAmount} />
+                            </>
+                          )}
+                        </div>
+                        {r.notes && <div className="text-sm">{r.notes}</div>}
                       </div>
-                      {r.notes && <div className="text-sm">{r.notes}</div>}
-                    </div>
-                    <StatusBadge status={r.status} />
-                    {actions(r)}
-                  </Card>
-                </li>
-              ))}
+                      <StatusBadge status={r.status} />
+                      {actions(r)}
+                    </Card>
+                  </li>
+                ))}
             </ul>
           )}
         </TabsContent>
       </Tabs>
 
       {editing && (
-        <ReservationDialog reservation={editing.reservation} preset={editing.preset} tables={tables.data ?? []} onClose={() => setEditing(null)} />
+        <ReservationDialog
+          reservation={editing.reservation}
+          preset={editing.preset}
+          tables={tables.data ?? []}
+          onClose={() => setEditing(null)}
+        />
       )}
       <ConfirmDialog
         open={!!cancelling}
@@ -181,7 +240,13 @@ export function Component() {
   );
 }
 
-function Timeline({ tables, reservations, slot, onCreate, onOpen }: {
+function Timeline({
+  tables,
+  reservations,
+  slot,
+  onCreate,
+  onOpen,
+}: {
   tables: TableDto[];
   reservations: ReservationDto[];
   slot: number;
@@ -200,19 +265,28 @@ function Timeline({ tables, reservations, slot, onCreate, onOpen }: {
         <caption className="sr-only">{t('Reservations by table and time')}</caption>
         <thead>
           <tr>
-            <th scope="col" className="sticky start-0 z-10 bg-white p-2 text-start">{t('Table')}</th>
+            <th scope="col" className="sticky start-0 z-10 bg-white p-2 text-start">
+              {t('Table')}
+            </th>
             {cells.map((c) => (
-              <th key={c} scope="col" className="min-w-14 border-s border-border p-1 text-start text-xs font-normal text-muted">{c % 60 === 0 ? toHhmm(c) : ''}</th>
+              <th
+                key={c}
+                scope="col"
+                className="border-border text-muted min-w-14 border-s p-1 text-start text-xs font-normal"
+              >
+                {c % 60 === 0 ? toHhmm(c) : ''}
+              </th>
             ))}
           </tr>
         </thead>
         <tbody>
           {sorted.map((table) => {
             const mine = reservations.filter((r) => r.tableId === table.tableId);
-            const covering = (c: number) => mine.find((r) => {
-              const s = toMinutes(localTime(r.reservedFor));
-              return c >= s - (s % STEP) && c < s + slot;
-            });
+            const covering = (c: number) =>
+              mine.find((r) => {
+                const s = toMinutes(localTime(r.reservedFor));
+                return c >= s - (s % STEP) && c < s + slot;
+              });
             const row: ReactNode[] = [];
             for (let i = 0; i < cells.length; i++) {
               const c = cells[i]!;
@@ -221,12 +295,19 @@ function Timeline({ tables, reservations, slot, onCreate, onOpen }: {
                 let span = 1;
                 while (i + span < cells.length && covering(cells[i + span]!) === r) span++;
                 row.push(
-                  <td key={c} colSpan={span} className="border-s border-border p-0.5">
+                  <td key={c} colSpan={span} className="border-border border-s p-0.5">
                     <button
                       type="button"
                       onClick={() => onOpen(r)}
-                      className={cn('w-full truncate rounded-[6px] px-2 py-1.5 text-start text-xs font-medium text-white', r.status === 'Seated' ? 'bg-table-occupied' : 'bg-primary')}
-                      aria-label={t('{{time}}, {{name}}, {{n}} guests', { time: localTime(r.reservedFor), name: r.customerName, n: r.partySize })}
+                      className={cn(
+                        'rounded-input w-full truncate px-2 py-1.5 text-start text-xs font-medium text-white',
+                        r.status === 'Seated' ? 'bg-table-occupied' : 'bg-primary',
+                      )}
+                      aria-label={t('{{time}}, {{name}}, {{n}} guests', {
+                        time: localTime(r.reservedFor),
+                        name: r.customerName,
+                        n: r.partySize,
+                      })}
                     >
                       {localTime(r.reservedFor)} {r.customerName} ({r.partySize})
                     </button>
@@ -235,11 +316,11 @@ function Timeline({ tables, reservations, slot, onCreate, onOpen }: {
                 i += span - 1;
               } else {
                 row.push(
-                  <td key={c} className="border-s border-border p-0.5">
+                  <td key={c} className="border-border border-s p-0.5">
                     <button
                       type="button"
                       onClick={() => onCreate(table.tableId, toHhmm(c))}
-                      className="h-8 w-full rounded-[6px] hover:bg-primary-tint focus-visible:bg-primary-tint"
+                      className="rounded-input hover:bg-primary-tint focus-visible:bg-primary-tint h-8 w-full"
                       aria-label={t('Book {{table}} at {{time}}', { table: table.tableNo, time: toHhmm(c) })}
                     />
                   </td>,
@@ -247,9 +328,9 @@ function Timeline({ tables, reservations, slot, onCreate, onOpen }: {
               }
             }
             return (
-              <tr key={table.tableId} className="border-t border-border">
+              <tr key={table.tableId} className="border-border border-t">
                 <th scope="row" className="sticky start-0 z-10 bg-white p-2 text-start font-medium whitespace-nowrap">
-                  {table.tableNo} <span className="text-xs font-normal text-muted">({table.capacity})</span>
+                  {table.tableNo} <span className="text-muted text-xs font-normal">({table.capacity})</span>
                 </th>
                 {row}
               </tr>
@@ -258,12 +339,14 @@ function Timeline({ tables, reservations, slot, onCreate, onOpen }: {
         </tbody>
       </table>
       {unassigned.length > 0 && (
-        <div className="border-t border-border p-3">
+        <div className="border-border border-t p-3">
           <CardHeader title={t('Waiting for a table')} />
           <ul className="flex flex-wrap gap-2">
             {unassigned.map((r) => (
               <li key={r.reservationId}>
-                <Button size="sm" variant="secondary" onClick={() => onOpen(r)}>{localTime(r.reservedFor)} {r.customerName} ({r.partySize})</Button>
+                <Button size="sm" variant="secondary" onClick={() => onOpen(r)}>
+                  {localTime(r.reservedFor)} {r.customerName} ({r.partySize})
+                </Button>
               </li>
             ))}
           </ul>

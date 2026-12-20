@@ -1,7 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { bsMonthRange, localIsoDate, toBs, todayIso } from '@/shared/lib/dates';
 import { Button } from './ui/button';
-import { Input, Label } from './ui/input';
+import { DateInput } from './DateInput';
+import { Label } from './ui/input';
 
 export interface DateRange {
   from: string;
@@ -44,24 +45,24 @@ export function DateRangePicker({ value, onChange }: { value: DateRange; onChang
     <div className="flex flex-wrap items-end gap-3">
       <div className="space-y-1">
         <Label htmlFor="range-from">{t('From')}</Label>
-        <Input
+        <DateInput
           id="range-from"
-          type="date"
           value={value.from}
           max={value.to}
-          onChange={(e) => e.target.value && onChange({ ...value, from: e.target.value })}
-          className="w-40"
+          clearable={false}
+          onChange={(v) => v && onChange({ ...value, from: v })}
+          className="w-48"
         />
       </div>
       <div className="space-y-1">
         <Label htmlFor="range-to">{t('To')}</Label>
-        <Input
+        <DateInput
           id="range-to"
-          type="date"
           value={value.to}
           min={value.from}
-          onChange={(e) => e.target.value && onChange({ ...value, to: e.target.value })}
-          className="w-40"
+          clearable={false}
+          onChange={(v) => v && onChange({ ...value, to: v })}
+          className="w-48"
         />
       </div>
       <div className="flex flex-wrap gap-1">

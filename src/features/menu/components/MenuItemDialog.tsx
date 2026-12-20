@@ -7,12 +7,15 @@ import { notify } from '@/shared/components/ProblemToast';
 import { Button } from '@/shared/components/ui/button';
 import { Dialog, DialogContent, DialogFooter } from '@/shared/components/ui/dialog';
 import { Input, Select, Textarea } from '@/shared/components/ui/input';
-import { Switch } from '@/shared/components/ui/misc';
+import { Badge, Checkbox, Switch } from '@/shared/components/ui/misc';
 import { applyServerErrors } from '@/shared/lib/formErrors';
-import { useActiveStations, useSaveItem, useTaxes } from '../hooks';
+import { useActiveStations, useModifierGroups, useSaveItem, useTaxes } from '../hooks';
 import { menuItemSchema, type MenuItemForm } from '../schemas';
 
-/** Add or edit a menu item (FR-MNU-01): code, price, tax, kitchen station, veg flag, service charge and image. */
+/**
+ * Add or edit a menu item (FR-MNU-01): code, price, tax, kitchen station, veg flag, service charge, image, kitchen prep
+ * time (drives the KDS countdown) and the add-on groups offered with it.
+ */
 export function MenuItemDialog({
   item,
   categories,
@@ -28,6 +31,7 @@ export function MenuItemDialog({
   const taxes = useTaxes();
   const stations = useActiveStations();
   const save = useSaveItem();
+  const groups = useModifierGroups();
   const form = useForm<MenuItemForm>({
     resolver: zodResolver(menuItemSchema),
     defaultValues: {
@@ -43,6 +47,9 @@ export function MenuItemDialog({
       isAvailable: item?.isAvailable ?? true,
       imageUrl: item?.imageUrl ?? '',
       sortOrder: item?.sortOrder ?? 0,
+      prepMinutes: item?.prepMinutes ?? null,
+      // modifierGroupIds lists every linked group, inactive ones included; modifierGroups only the active ones
+      modifierGroupIds: item?.modifierGroupIds ?? (item?.modifierGroups ?? []).map((g) => g.modifierGroupId),
     },
   });
   const e = form.formState.errors;
@@ -73,7 +80,7 @@ export function MenuItemDialog({
       control={form.control}
       name={name}
       render={({ field }) => (
-        <label className="border-border flex min-h-11 items-center justify-between gap-3 rounded-[6px] border px-3">
+        <label className="border-border rounded-input flex min-h-11 items-center justify-between gap-3 border px-3">
           <span className="text-sm">{label}</span>
           <Switch checked={field.value} onCheckedChange={field.onChange} />
         </label>
@@ -141,6 +148,62 @@ export function MenuItemDialog({
             <FormField label={t('Sort order')} error={msg(e.sortOrder?.message)}>
               <Input type="number" min="0" {...form.register('sortOrder', { valueAsNumber: true })} />
             </FormField>
+            <FormField
+              label={t('Prep time (minutes)')}
+              hint={t('Optional. The kitchen screen counts down from it.')}
+              error={msg(e.prepMinutes?.message)}
+            >
+              <Input
+                type="number"
+                inputMode="numeric"
+                min="0"
+                max="240"
+                step="1"
+                {...form.register('prepMinutes', {
+                  setValueAs: (v: unknown) => (v === '' || v == null ? null : Number(v)),
+                })}
+              />
+            </FormField>
+            <Controller
+              control={form.control}
+              name="modifierGroupIds"
+              render={({ field }) => {
+                const list = (groups.data ?? []).filter((g) => g.isActive || field.value.includes(g.modifierGroupId));
+                const toggleId = (id: number, on: boolean) =>
+                  field.onChange(on ? [...field.value, id] : field.value.filter((x) => x !== id));
+                return (
+                  <fieldset className="tablet:col-span-2 space-y-1">
+                    <legend className="text-ink text-sm font-medium">{t('Add-on groups')}</legend>
+                    {groups.isLoading ? (
+                      <p className="text-muted text-sm">{t('Loading')}</p>
+                    ) : list.length === 0 ? (
+                      <p className="text-muted text-sm">
+                        {t('No add-on groups yet. Create them under Menu, Add-on groups.')}
+                      </p>
+                    ) : (
+                      <div className="border-border tablet:grid-cols-2 rounded-input grid max-h-48 overflow-y-auto border p-1">
+                        {list.map((g) => (
+                          <label
+                            key={g.modifierGroupId}
+                            className="hover:bg-canvas rounded-input flex min-h-11 cursor-pointer items-center gap-3 px-2 text-sm"
+                          >
+                            <Checkbox
+                              checked={field.value.includes(g.modifierGroupId)}
+                              onCheckedChange={(v) => toggleId(g.modifierGroupId, v === true)}
+                            />
+                            <span className="min-w-0 flex-1 truncate">
+                              {g.name}
+                              <span className="text-muted"> ({g.options.length})</span>
+                            </span>
+                            {!g.isActive && <Badge>{t('Hidden')}</Badge>}
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                  </fieldset>
+                );
+              }}
+            />
             {toggle('isVeg', t('Vegetarian'))}
             {toggle('isServiceChargeable', t('Service charge applies'))}
             {toggle('isAvailable', t('Available to order'))}

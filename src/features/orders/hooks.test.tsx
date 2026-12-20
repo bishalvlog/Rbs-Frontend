@@ -15,6 +15,7 @@ const line: CartLine = {
   unitPrice: 450,
   quantity: 1,
   note: '',
+  modifiers: [],
   serviceChargeable: true,
   vatable: true,
 };
@@ -54,5 +55,30 @@ describe('useSendKot (QA-13)', () => {
     const { result } = renderHook(() => useSendKot(42, onAdded), { wrapper });
     await expect(result.current.mutateAsync([line])).rejects.toMatchObject({ status: 422 });
     expect(onAdded).not.toHaveBeenCalled();
+  });
+
+  it('sends the chosen add-ons as modifier ids with each line', async () => {
+    let body: unknown;
+    server.use(
+      http.post(apiUrl('/orders/42/items'), async ({ request }) => {
+        body = await request.json();
+        return HttpResponse.json(order());
+      }),
+      http.post(apiUrl('/orders/42/kot'), () => HttpResponse.json(order())),
+      http.get(apiUrl('/orders/42'), () => HttpResponse.json(order())),
+      http.get(apiUrl('/tables'), () => HttpResponse.json([])),
+    );
+    const { result } = renderHook(() => useSendKot(42), { wrapper });
+    const withCheese = {
+      ...line,
+      modifiers: [
+        { modifierId: 7, name: 'Extra cheese', price: 50 },
+        { modifierId: 9, name: 'Olives', price: 30 },
+      ],
+    };
+    await result.current.mutateAsync([withCheese]);
+    expect(body).toEqual({
+      items: [{ menuItemId: 12, quantity: 1, specialInstructions: null, clientLineId: 'c1', modifierIds: [7, 9] }],
+    });
   });
 });

@@ -169,7 +169,7 @@ export function DiscountDialog({ bill, onClose }: { bill: BillDto; onClose: () =
                     ?.filter((s) => !s.code)
                     .map((s) => (
                       <option key={s.discountId} value={s.discountId}>
-                        {s.name} ({s.discountType === 'Percentage' ? `${s.value}%` : `Rs ${s.value}`})
+                        {s.name} ({s.discountType === 'Percentage' ? `${s.value}%` : `Rs. ${s.value}`})
                         {s.requiresApproval ? ` · ${t('needs approval')}` : ''}
                       </option>
                     ))}
@@ -250,7 +250,7 @@ export function DiscountDialog({ bill, onClose }: { bill: BillDto; onClose: () =
               </div>
             )}
           </div>
-          <aside className="bg-canvas rounded-[8px] p-3 text-sm" aria-label={t('Preview')}>
+          <aside className="bg-canvas rounded-card p-3 text-sm" aria-label={t('Preview')}>
             <h3 className="mb-2 font-semibold">{t('Preview')}</h3>
             {kind === 'Coupon' ? (
               <p className="text-muted">{t('The coupon is checked when you apply it.')}</p>

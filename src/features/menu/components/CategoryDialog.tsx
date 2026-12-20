@@ -71,7 +71,7 @@ export function CategoryDialog({
             control={form.control}
             name="isActive"
             render={({ field }) => (
-              <label className="border-border flex min-h-11 items-center justify-between rounded-[6px] border px-3 text-sm">
+              <label className="border-border rounded-input flex min-h-11 items-center justify-between border px-3 text-sm">
                 {t('Shown at the POS')}
                 <Switch checked={field.value} onCheckedChange={field.onChange} />
               </label>

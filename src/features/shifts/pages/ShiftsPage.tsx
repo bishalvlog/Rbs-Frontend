@@ -307,7 +307,7 @@ function CloseShiftDialog({ shift, onClose }: { shift: ShiftDto; onClose: () => 
                 return (
                   <div
                     key={l.method}
-                    className={`rounded-[6px] border p-3 ${active === l.method ? 'border-primary' : 'border-border'}`}
+                    className={`rounded-input border p-3 ${active === l.method ? 'border-primary' : 'border-border'}`}
                   >
                     <div className="flex items-center justify-between text-sm">
                       <Label htmlFor={`counted-${l.method}`}>{t(l.method)}</Label>
@@ -348,7 +348,6 @@ function CloseShiftDialog({ shift, onClose }: { shift: ShiftDto; onClose: () => 
               />
               <Button
                 size="lg"
-                variant="danger"
                 className="w-full"
                 disabled={!valid}
                 loading={close.isPending}

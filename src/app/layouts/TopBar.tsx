@@ -8,6 +8,7 @@ import { LanguageSwitch, PinSwitch, homePath, useLogout } from '@/features/auth'
 import { useCurrentShift } from '@/features/shifts';
 import { usePerm } from '@/shared/components/Can';
 import { Button } from '@/shared/components/ui/button';
+import { Avatar } from '@/shared/components/ui/display';
 import { Dialog, DialogContent } from '@/shared/components/ui/dialog';
 import { Select } from '@/shared/components/ui/input';
 import {
@@ -56,13 +57,18 @@ function OutletSwitcher() {
 }
 
 /** The outlet's uploaded logo, if it has one; it changes with the outlet switcher because settings are per outlet. */
-function OutletLogo() {
+function OutletLogo({ className }: { className?: string }) {
   const settings = useOutletSettings();
   const src = apiAssetUrl(settings.data?.logoUrl);
   const [failed, setFailed] = useState<string | null>(null);
   if (!src || failed === src) return null;
   return (
-    <img src={src} alt="" className="size-9 shrink-0 rounded-[6px] object-contain" onError={() => setFailed(src)} />
+    <img
+      src={src}
+      alt=""
+      className={cn('size-9 shrink-0 rounded-[10px] object-contain', className)}
+      onError={() => setFailed(src)}
+    />
   );
 }
 
@@ -76,10 +82,10 @@ function ShiftStatus() {
       to="/shifts"
       className={cn(
         'tablet:inline-flex hidden items-center gap-2 rounded-full px-3 py-1 text-xs font-medium',
-        shift.data ? 'bg-success/10 text-success-strong' : 'bg-amber-100 text-amber-900',
+        shift.data ? 'bg-success-tint text-success' : 'bg-warning-tint text-warning',
       )}
     >
-      <span className={cn('size-2 rounded-full', shift.data ? 'bg-success' : 'bg-amber-500')} aria-hidden />
+      <span className={cn('size-2 rounded-full', shift.data ? 'bg-success' : 'bg-accent')} aria-hidden />
       {shift.data ? t('Shift open since {{time}}', { time: localTime(shift.data.openedAt) }) : t('No open shift')}
     </Link>
   );
@@ -94,7 +100,7 @@ function ConnectionDot() {
   return (
     <span className="text-muted inline-flex items-center gap-1.5 text-xs" title={label}>
       <span
-        className={cn('size-2.5 rounded-full', !online ? 'bg-danger' : live ? 'bg-success' : 'bg-amber-500')}
+        className={cn('size-2.5 rounded-full', !online ? 'bg-danger' : live ? 'bg-success' : 'bg-accent')}
         aria-hidden
       />
       <span className="pos:inline hidden">{label}</span>
@@ -114,8 +120,8 @@ function UserMenu() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="gap-2">
-            <UserRound aria-hidden />
+          <Button variant="ghost" className="gap-2 ps-1.5">
+            <Avatar name={user.displayName} className="size-8 text-xs" />
             <span className="tablet:inline hidden max-w-36 truncate">{user.displayName}</span>
             <ChevronDown className="size-4" aria-hidden />
           </Button>
@@ -162,17 +168,28 @@ function UserMenu() {
 }
 
 /** Top bar shared by the back-office shell and the POS layout. */
-export function TopBar({ onMenu, start, className }: { onMenu?: () => void; start?: ReactNode; className?: string }) {
+export function TopBar({
+  onMenu,
+  start,
+  className,
+  logoClassName,
+}: {
+  onMenu?: () => void;
+  start?: ReactNode;
+  className?: string;
+  /** Hides the logo where the sidebar already shows it. */
+  logoClassName?: string;
+}) {
   const { t } = useTranslation();
   return (
-    <header className={cn('border-border flex h-14 shrink-0 items-center gap-3 border-b bg-white px-3', className)}>
+    <header className={cn('border-divider flex h-16 shrink-0 items-center gap-3 border-b bg-white px-4', className)}>
       {onMenu && (
         <Button size="icon" variant="ghost" aria-label={t('Open navigation')} onClick={onMenu} className="pos:hidden">
           <MenuIcon />
         </Button>
       )}
       {start}
-      <OutletLogo />
+      <OutletLogo className={logoClassName} />
       <OutletSwitcher />
       <ShiftStatus />
       <div className="ms-auto flex items-center gap-2">

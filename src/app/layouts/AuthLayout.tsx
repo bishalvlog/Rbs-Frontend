@@ -4,7 +4,7 @@ import { OfflineBanner } from '@/shared/components/OfflineBanner';
 /** Sign-in layout: no navigation; the login page draws its own split panel. */
 export function AuthLayout() {
   return (
-    <div className="min-h-dvh bg-canvas">
+    <div className="bg-canvas min-h-dvh">
       <OfflineBanner />
       <Outlet />
     </div>

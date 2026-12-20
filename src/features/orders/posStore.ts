@@ -8,5 +8,11 @@ interface PosState {
 }
 
 export const usePosStore = create<PosState>()(
-  persist((set) => ({ recent: [], touch: (id) => set((s) => ({ recent: [id, ...s.recent.filter((x) => x !== id)].slice(0, 12) })) }), { name: 'rbs-pos' }),
+  persist(
+    (set) => ({
+      recent: [],
+      touch: (id) => set((s) => ({ recent: [id, ...s.recent.filter((x) => x !== id)].slice(0, 12) })),
+    }),
+    { name: 'rbs-pos' },
+  ),
 );

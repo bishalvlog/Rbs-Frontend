@@ -26,11 +26,26 @@ export function ReportChart({ report }: { report: ReportResult }) {
         <div className="h-64" aria-hidden>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={rows} margin={{ top: 8, right: 8, left: 8, bottom: 0 }} barCategoryGap={2}>
-              <CartesianGrid vertical={false} stroke="#E2E8F0" />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: '#475569', fontSize: 12 }} tickFormatter={(v: string) => v.slice(5)} />
-              <YAxis tickLine={false} axisLine={false} width={64} tick={{ fill: '#475569', fontSize: 12 }} tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))} />
-              <Tooltip cursor={{ fill: '#E3E9F1' }} formatter={(v) => [money(Number(v)), t(valueLabel)]} />
-              <Bar dataKey="value" fill="#1E3A5F" radius={[4, 4, 0, 0]} maxBarSize={28} />
+              <CartesianGrid vertical={false} stroke="var(--color-divider)" />
+              <XAxis
+                dataKey="label"
+                tickLine={false}
+                axisLine={false}
+                tick={{ fill: 'var(--color-muted)', fontSize: 12 }}
+                tickFormatter={(v: string) => v.slice(5)}
+              />
+              <YAxis
+                tickLine={false}
+                axisLine={false}
+                width={64}
+                tick={{ fill: 'var(--color-muted)', fontSize: 12 }}
+                tickFormatter={(v: number) => (v >= 1000 ? `${Math.round(v / 1000)}k` : String(v))}
+              />
+              <Tooltip
+                cursor={{ fill: 'var(--color-primary-tint)' }}
+                formatter={(v) => [money(Number(v)), t(valueLabel)]}
+              />
+              <Bar dataKey="value" fill="var(--color-sidebar-raised)" radius={[4, 4, 0, 0]} maxBarSize={28} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -39,10 +54,15 @@ export function ReportChart({ report }: { report: ReportResult }) {
   }
   const sums = new Map<string, number>();
   for (const r of rows) sums.set(r.label, (sums.get(r.label) ?? 0) + r.value);
-  const top = [...sums].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value).slice(0, 10);
+  const top = [...sums]
+    .map(([label, value]) => ({ label, value }))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 10);
   return (
     <figure>
-      <figcaption className="mb-2 text-sm font-medium">{t('Top 10 by {{measure}}', { measure: t(valueLabel).toLowerCase() })}</figcaption>
+      <figcaption className="mb-2 text-sm font-medium">
+        {t('Top 10 by {{measure}}', { measure: t(valueLabel).toLowerCase() })}
+      </figcaption>
       <BarList rows={top} valueLabel={t(valueLabel)} />
     </figure>
   );

@@ -40,7 +40,7 @@ describe('navFor', () => {
       { key: 'bills', hidden: false },
     ];
     const items = navFor([Perm.TableView, Perm.MenuManage, Perm.ReportView], nav);
-    expect(items.map((i) => i.id)).toEqual(['menu', 'dashboard', 'reports']);
+    expect(items.map((i) => i.id)).toEqual(['menu', 'home', 'dashboard', 'reports']);
     expect(items[0]).toMatchObject({ customLabel: 'Food & drinks', section: 'Service' });
   });
 

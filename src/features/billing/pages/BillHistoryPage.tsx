@@ -15,7 +15,7 @@ import { notify, showProblem } from '@/shared/components/ProblemToast';
 import { SearchBox } from '@/shared/components/SearchBox';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { Button } from '@/shared/components/ui/button';
-import { Select } from '@/shared/components/ui/input';
+import { FilterPills } from '@/shared/components/ui/pills';
 import { BILL_STATUSES } from '@/shared/constants/enums';
 import { Perm } from '@/shared/constants/permissions';
 import { localIsoDate, todayIso, validIsoDate } from '@/shared/lib/dates';
@@ -56,7 +56,20 @@ export function Component() {
 
   return (
     <div>
-      <PageHeader title={t('Bill history')} />
+      <PageHeader
+        title={t('Bill history')}
+        description={bills.data ? t('{{n}} bills in this period', { n: bills.data.total }) : undefined}
+      />
+      <FilterPills
+        label={t('Status')}
+        className="mb-4"
+        value={filter.status}
+        onChange={(status) => update({ status })}
+        options={[
+          { value: '', label: t('All statuses') },
+          ...BILL_STATUSES.map((s) => ({ value: s as string, label: t(s) })),
+        ]}
+      />
       <DataTable<BillSummaryDto>
         data={bills.data?.items}
         loading={bills.isLoading}
@@ -77,19 +90,6 @@ export function Component() {
               value={{ from: filter.from, to: filter.to }}
               onChange={(r) => update({ from: r.from, to: r.to })}
             />
-            <Select
-              aria-label={t('Status')}
-              value={filter.status}
-              onChange={(e) => update({ status: e.target.value })}
-              className="w-44"
-            >
-              <option value="">{t('All statuses')}</option>
-              {BILL_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {t(s)}
-                </option>
-              ))}
-            </Select>
             <SearchBox
               value={filter.search}
               onChange={(q) => update({ q })}
@@ -139,8 +139,7 @@ export function Component() {
                 {b.status !== 'Void' && b.refundedAmount === 0 && localIsoDate(b.billDate) >= today && (
                   <Button
                     size="sm"
-                    variant="ghost"
-                    className="text-danger"
+                    variant="danger-outline"
                     onClick={() => setVoiding(b)}
                     aria-label={t('Void {{no}}', { no: b.invoiceNo })}
                   >
@@ -150,8 +149,7 @@ export function Component() {
                 {b.status === 'Paid' && (
                   <Button
                     size="sm"
-                    variant="ghost"
-                    className="text-danger"
+                    variant="danger-outline"
                     onClick={() => void openRefund(b.billId)}
                     aria-label={t('Refund {{no}}', { no: b.invoiceNo })}
                   >

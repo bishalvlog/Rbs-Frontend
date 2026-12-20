@@ -19,7 +19,7 @@ describe('SplitBillDialog', () => {
     await user.click(screen.getByRole('tab', { name: 'Split equally' }));
     await user.click(screen.getByRole('button', { name: 'Increase Number of bills' }));
     // 780 / 3 = 260 each
-    expect(screen.getAllByText('Rs 260.00')).toHaveLength(3);
+    expect(screen.getAllByText('Rs. 260.00')).toHaveLength(3);
     await user.click(screen.getByRole('button', { name: 'Generate 3 bills' }));
     expect(onConfirm).toHaveBeenCalledWith({ mode: 'Equal', ways: 3 });
   });
@@ -48,6 +48,6 @@ describe('SplitBillDialog', () => {
     o.items.push({ ...o.items[0]!, orderItemId: 9, name: 'Sent later', status: 'Pending' });
     o.items.push({ ...o.items[0]!, orderItemId: 10, name: 'Gone', status: 'Void' });
     render(<SplitBillDialog order={o} busy={false} onConfirm={vi.fn()} onClose={vi.fn()} />);
-    expect(screen.getByText('Rs 780.00')).toBeInTheDocument();
+    expect(screen.getByText('Rs. 780.00')).toBeInTheDocument();
   });
 });

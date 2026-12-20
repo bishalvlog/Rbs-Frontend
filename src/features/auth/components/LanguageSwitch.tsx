@@ -8,9 +8,16 @@ export function LanguageSwitch({ className, dark }: { className?: string; dark?:
   const { t } = useTranslation();
   const language = useUiStore((s) => s.language);
   const setLanguage = useUiStore((s) => s.setLanguage);
-  const options: [Language, string][] = [['en', 'English'], ['ne', 'नेपाली']];
+  const options: [Language, string][] = [
+    ['en', 'English'],
+    ['ne', 'नेपाली'],
+  ];
   return (
-    <div className={cn('inline-flex items-center gap-1 rounded-[6px] p-1', dark ? 'bg-white/10' : 'bg-canvas', className)} role="group" aria-label={t('Language')}>
+    <div
+      className={cn('rounded-input inline-flex items-center gap-1 p-1', dark ? 'bg-white/10' : 'bg-canvas', className)}
+      role="group"
+      aria-label={t('Language')}
+    >
       <Languages className={cn('mx-1 size-4', dark ? 'text-white/70' : 'text-muted')} aria-hidden />
       {options.map(([code, label]) => (
         <button
@@ -20,7 +27,13 @@ export function LanguageSwitch({ className, dark }: { className?: string; dark?:
           aria-pressed={language === code}
           className={cn(
             'h-9 rounded-[4px] px-3 text-sm',
-            language === code ? (dark ? 'bg-white text-primary' : 'bg-white font-semibold text-primary shadow-sm') : dark ? 'text-white/80' : 'text-muted',
+            language === code
+              ? dark
+                ? 'text-primary bg-white'
+                : 'text-primary bg-white font-semibold shadow-sm'
+              : dark
+                ? 'text-white/80'
+                : 'text-muted',
           )}
         >
           {label}

@@ -27,8 +27,14 @@ export function Component() {
   const setNepaliDigits = useUiStore((s) => s.setNepaliDigits);
   const mustChange = params.get('mustChange') === '1' || user.mustChangePassword;
 
-  const pwd = useForm<ChangePasswordForm>({ resolver: zodResolver(changePasswordSchema), defaultValues: { currentPassword: '', newPassword: '', confirm: '' } });
-  const pin = useForm<ChangePinForm>({ resolver: zodResolver(changePinSchema), defaultValues: { currentPassword: '', newPin: '', confirm: '' } });
+  const pwd = useForm<ChangePasswordForm>({
+    resolver: zodResolver(changePasswordSchema),
+    defaultValues: { currentPassword: '', newPassword: '', confirm: '' },
+  });
+  const pin = useForm<ChangePinForm>({
+    resolver: zodResolver(changePinSchema),
+    defaultValues: { currentPassword: '', newPin: '', confirm: '' },
+  });
   const changePassword = useChangePassword();
   const changePin = useChangePin();
 
@@ -42,7 +48,8 @@ export function Component() {
         navigate(homePath(user), { replace: true });
       }
     } catch (e) {
-      if (isProblem(e) && e.status === 400) Object.entries(fieldErrors(e)).forEach(([k, m]) => pwd.setError(k as keyof ChangePasswordForm, { message: m }));
+      if (isProblem(e) && e.status === 400)
+        Object.entries(fieldErrors(e)).forEach(([k, m]) => pwd.setError(k as keyof ChangePasswordForm, { message: m }));
       else showProblem(e);
     }
   });
@@ -62,38 +69,54 @@ export function Component() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <PageHeader title={t('My profile')} description={`${user.displayName} · ${t(user.role)} · ${user.outletName}`} />
-      {mustChange && <p className="rounded-[6px] bg-amber-50 p-3 text-sm text-amber-900" role="alert">{t('Please choose a new password before you continue.')}</p>}
+      {mustChange && (
+        <p className="rounded-input bg-warning-tint text-warning p-3 text-sm" role="alert">
+          {t('Please choose a new password before you continue.')}
+        </p>
+      )}
       <Card>
         <CardHeader title={t('Change password')} />
-        <form onSubmit={(e) => void savePassword(e)} className="grid gap-4 p-4 tablet:grid-cols-3" noValidate>
+        <form onSubmit={(e) => void savePassword(e)} className="tablet:grid-cols-3 grid gap-4 p-4" noValidate>
           <FormField label={t('Current password')} error={err(pwd.formState.errors.currentPassword?.message)}>
             <Input type="password" autoComplete="current-password" {...pwd.register('currentPassword')} />
           </FormField>
-          <FormField label={t('New password')} error={err(pwd.formState.errors.newPassword?.message)} hint={t('8+ characters with upper, lower case and a digit')}>
+          <FormField
+            label={t('New password')}
+            error={err(pwd.formState.errors.newPassword?.message)}
+            hint={t('8+ characters with upper, lower case and a digit')}
+          >
             <Input type="password" autoComplete="new-password" {...pwd.register('newPassword')} />
           </FormField>
           <FormField label={t('Confirm new password')} error={err(pwd.formState.errors.confirm?.message)}>
             <Input type="password" autoComplete="new-password" {...pwd.register('confirm')} />
           </FormField>
           <div className="tablet:col-span-3">
-            <Button type="submit" loading={changePassword.isPending}>{t('Save password')}</Button>
+            <Button type="submit" loading={changePassword.isPending}>
+              {t('Save password')}
+            </Button>
           </div>
         </form>
       </Card>
       <Card>
         <CardHeader title={user.hasPin ? t('Change PIN') : t('Set a PIN')} />
-        <form onSubmit={(e) => void savePin(e)} className="grid gap-4 p-4 tablet:grid-cols-3" noValidate>
+        <form onSubmit={(e) => void savePin(e)} className="tablet:grid-cols-3 grid gap-4 p-4" noValidate>
           <FormField label={t('Password')} error={err(pin.formState.errors.currentPassword?.message)}>
             <Input type="password" autoComplete="current-password" {...pin.register('currentPassword')} />
           </FormField>
-          <FormField label={t('New PIN')} error={err(pin.formState.errors.newPin?.message)} hint={t('Used for quick switch and manager approvals')}>
+          <FormField
+            label={t('New PIN')}
+            error={err(pin.formState.errors.newPin?.message)}
+            hint={t('Used for quick switch and manager approvals')}
+          >
             <Input type="password" inputMode="numeric" maxLength={6} {...pin.register('newPin')} />
           </FormField>
           <FormField label={t('Confirm PIN')} error={err(pin.formState.errors.confirm?.message)}>
             <Input type="password" inputMode="numeric" maxLength={6} {...pin.register('confirm')} />
           </FormField>
           <div className="tablet:col-span-3">
-            <Button type="submit" loading={changePin.isPending}>{t('Save PIN')}</Button>
+            <Button type="submit" loading={changePin.isPending}>
+              {t('Save PIN')}
+            </Button>
           </div>
         </form>
       </Card>

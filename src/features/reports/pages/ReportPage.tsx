@@ -87,8 +87,8 @@ export function Component() {
                   to={`/reports/${r.key}`}
                   className={({ isActive }) =>
                     cn(
-                      'flex min-h-11 items-center rounded-[6px] px-3 text-sm',
-                      isActive ? 'bg-primary-tint text-primary font-medium' : 'hover:bg-canvas',
+                      'flex min-h-11 items-center rounded-[10px] px-3 text-sm',
+                      isActive ? 'bg-dark font-semibold text-white' : 'hover:bg-surface-muted',
                     )
                   }
                 >
@@ -145,21 +145,21 @@ export function Component() {
         ) : (
           <>
             {data.chartLabelKey && (
-              <Card className="p-4">
+              <Card className="p-5">
                 <ReportChart report={data} />
               </Card>
             )}
             <Card className="overflow-x-auto p-0">
-              <table className={cn('w-full text-sm', report.isFetching && 'opacity-60')}>
+              <table className={cn('data-table', report.isFetching && 'opacity-60')}>
                 <caption className="sr-only">{data.title}</caption>
                 <thead>
-                  <tr className="border-border text-muted border-b">
+                  <tr>
                     {data.columns.map((c) => (
                       <th
                         key={c.key}
                         scope="col"
                         className={cn(
-                          'p-3 font-medium whitespace-nowrap',
+                          'whitespace-nowrap',
                           c.type === 'money' || c.type === 'number' ? 'text-end' : 'text-start',
                         )}
                       >
@@ -170,11 +170,11 @@ export function Component() {
                 </thead>
                 <tbody>
                   {data.rows.map((r, i) => (
-                    <tr key={i} className="border-border border-b last:border-0">
+                    <tr key={i} className="hover:bg-surface-muted">
                       {data.columns.map((c) => (
                         <td
                           key={c.key}
-                          className={cn('p-3', c.type === 'money' || c.type === 'number' ? 'text-end' : 'text-start')}
+                          className={cn(c.type === 'money' || c.type === 'number' ? 'text-end' : 'text-start')}
                         >
                           <Cell column={c} value={r[c.key]} />
                         </td>
@@ -184,11 +184,11 @@ export function Component() {
                 </tbody>
                 {data.totals && (
                   <tfoot>
-                    <tr className="border-ink border-t-2 font-semibold">
+                    <tr>
                       {data.columns.map((c, i) => (
                         <td
                           key={c.key}
-                          className={cn('p-3', c.type === 'money' || c.type === 'number' ? 'text-end' : 'text-start')}
+                          className={cn(c.type === 'money' || c.type === 'number' ? 'text-end' : 'text-start')}
                         >
                           {i === 0 && data.totals?.[c.key] === undefined ? (
                             t('Total')

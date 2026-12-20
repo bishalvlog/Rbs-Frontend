@@ -117,7 +117,7 @@ describe('ShiftsPage', () => {
     // the current shift is now null and the page shows the Open shift form (behind the modal), but the summary stays up
     expect(await screen.findByRole('button', { name: 'Open shift', hidden: true })).toBeInTheDocument();
     const summary = screen.getByRole('dialog', { name: 'Shift closed' });
-    expect(within(summary).getByText('-Rs 100.00')).toBeInTheDocument();
+    expect(within(summary).getByText('-Rs. 100.00')).toBeInTheDocument();
     await user.click(within(summary).getByRole('button', { name: 'Done' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });

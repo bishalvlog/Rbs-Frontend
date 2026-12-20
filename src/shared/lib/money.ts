@@ -18,13 +18,13 @@ export interface MoneyFormatOptions {
   signed?: boolean;
 }
 
-/** "Rs 2,237.00" without floating point; Nepali digits when requested (NFR-USE-03). */
+/** "Rs. 2,237.00" (en-IN grouping: Rs. 1,86,400.00) without floating point; Nepali digits when requested (NFR-USE-03). */
 export function formatMoney(value: DecimalInput | null | undefined, opts: MoneyFormatOptions = {}): string {
   const v = round2(dec(value));
   const [i, f] = v.abs().toFixed(2).split('.');
   const sign = v.isNegative() ? '-' : opts.signed && v.isPositive() && !v.isZero() ? '+' : '';
-  let text = `${sign}${opts.symbol === false ? '' : 'Rs '}${group(i!)}.${f}`;
-  if (opts.nepaliDigits) text = toNepaliDigits(text).replace('Rs ', 'रु ');
+  let text = `${sign}${opts.symbol === false ? '' : 'Rs. '}${group(i!)}.${f}`;
+  if (opts.nepaliDigits) text = toNepaliDigits(text).replace('Rs. ', 'रु. ');
   return text;
 }
 
@@ -34,7 +34,7 @@ export function formatMoney(value: DecimalInput | null | undefined, opts: MoneyF
  * rejected unless `allowNegative` is set.
  */
 export function parseMoney(input: string, opts: { allowNegative?: boolean } = {}): string | null {
-  const cleaned = input.replace(/[,\s]/g, '').replace(/^Rs/i, '');
+  const cleaned = input.replace(/[,\s]/g, '').replace(/^(Rs\.?|रु\.?)/i, '');
   const pattern = opts.allowNegative ? /^-?\d+(\.\d{0,2})?$/ : /^\d+(\.\d{0,2})?$/;
   if (!pattern.test(cleaned)) return null;
   return dec(cleaned).toFixed(2);

@@ -56,7 +56,7 @@ export function SupplierDialog({ supplier, onClose }: { supplier?: SupplierDto; 
       control={form.control}
       name={name}
       render={({ field }) => (
-        <label className="border-border flex min-h-11 items-center justify-between rounded-[6px] border px-3 text-sm">
+        <label className="border-border rounded-input flex min-h-11 items-center justify-between border px-3 text-sm">
           {label}
           <Switch checked={field.value} onCheckedChange={field.onChange} />
         </label>

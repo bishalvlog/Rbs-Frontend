@@ -3,6 +3,7 @@ import {
   BookOpen,
   CalendarClock,
   ChefHat,
+  House,
   LayoutDashboard,
   LayoutGrid,
   Package,
@@ -53,6 +54,14 @@ export function isNavActive(item: Pick<NavItem, 'to' | 'match'>, pathname: strin
 
 /** Default sidebar entries in the order of the frontend design's route table; each is shown only with its permission. */
 export const NAV_ITEMS: NavItem[] = [
+  {
+    id: 'home',
+    to: '/home',
+    label: 'Home',
+    icon: House,
+    perm: [Perm.OrderCreate, Perm.BillCreate, Perm.BillPrint, Perm.ReportView, Perm.ShiftManage],
+    section: 'Service',
+  },
   { id: 'dashboard', to: '/', label: 'Dashboard', icon: LayoutDashboard, perm: Perm.ReportView, section: 'Service' },
   {
     id: 'tables',

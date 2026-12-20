@@ -11,7 +11,7 @@ export const DASHBOARD_REFRESH_MS = 5 * 60_000;
  * 5 minutes (and on return to the tab once that old) instead of every minute. A past day does not change (only today's
  * bills can be voided; refunds are dated today), so it is fetched once and never polled.
  */
-export function useDashboard(date: string) {
+export function useDashboard(date: string, enabled = true) {
   const today = date === todayIso();
   return useQuery({
     queryKey: qk.dashboard(date),
@@ -19,5 +19,6 @@ export function useDashboard(date: string) {
     staleTime: today ? DASHBOARD_REFRESH_MS : Infinity,
     refetchInterval: today ? DASHBOARD_REFRESH_MS : false,
     refetchOnWindowFocus: today,
+    enabled,
   });
 }

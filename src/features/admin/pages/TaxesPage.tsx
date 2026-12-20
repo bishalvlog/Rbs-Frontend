@@ -8,6 +8,7 @@ import type { TaxDto } from '@/api/types';
 import { DataTable } from '@/shared/components/DataTable';
 import { DualDate } from '@/shared/components/DualDate';
 import { FormDialog } from '@/shared/components/FormDialog';
+import { DateField } from '@/shared/components/DateInput';
 import { FormField, FormGrid, SwitchField } from '@/shared/components/FormField';
 import { PageHeader } from '@/shared/components/PageHeader';
 import { notify } from '@/shared/components/ProblemToast';
@@ -110,10 +111,10 @@ function TaxDialog({ tax, onClose }: { tax?: TaxDto; onClose: () => void }) {
           <Input type="number" step="0.01" inputMode="decimal" {...form.register('rate', { valueAsNumber: true })} />
         </FormField>
         <FormField label={t('Effective from')} error={msg(e.effectiveFrom?.message)}>
-          <Input type="date" {...form.register('effectiveFrom')} />
+          <DateField control={form.control} name="effectiveFrom" clearable={false} />
         </FormField>
         <FormField label={t('Effective to')} hint={t('Leave empty if open-ended')} error={msg(e.effectiveTo?.message)}>
-          <Input type="date" {...form.register('effectiveTo')} />
+          <DateField control={form.control} name="effectiveTo" />
         </FormField>
         <SwitchField control={form.control} name="isInclusive" label={t('Menu prices include this tax')} />
         <SwitchField control={form.control} name="isActive" label={t('Active')} />

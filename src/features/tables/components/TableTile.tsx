@@ -1,4 +1,4 @@
-import { BellRing, ChefHat, MoreVertical, Users } from 'lucide-react';
+import { BellRing, ChefHat, MoreVertical } from 'lucide-react';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TableDto } from '@/api/types';
@@ -6,21 +6,35 @@ import { Money } from '@/shared/components/Money';
 import { cn } from '@/shared/lib/cn';
 import { localTime, minutesSince } from '@/shared/lib/dates';
 
-const STATUS_STYLE: Record<TableDto['status'], string> = {
-  Available: 'border-table-available bg-table-available/8',
-  Occupied: 'border-table-occupied bg-table-occupied/10',
-  Reserved: 'border-table-reserved bg-table-reserved/10',
-  Cleaning: 'border-table-cleaning bg-table-cleaning/12',
-};
-const STATUS_TEXT: Record<TableDto['status'], string> = {
-  Available: 'text-table-available',
-  Occupied: 'text-table-occupied',
-  Reserved: 'text-table-reserved',
-  Cleaning: 'text-table-cleaning',
+/** How a tile looks: the table status, or "bill pending" (orange) once the bill is asked for. */
+export type TileLook = TableDto['status'] | 'BillPending';
+
+export const tileLook = (table: TableDto): TileLook =>
+  table.status === 'Occupied' && table.billRequested ? 'BillPending' : table.status;
+
+export const TILE_STYLE: Record<TileLook, string> = {
+  Available: 'border-dashed border-switch-off bg-white text-ink',
+  Occupied: 'border-table-occupied bg-table-occupied text-white',
+  Reserved: 'border-table-reserved bg-info-tint text-info',
+  Cleaning: 'border-switch-off bg-neutral-tint text-neutral-ink',
+  BillPending: 'border-table-billing bg-table-billing text-accent-ink',
 };
 
-/** One floor-plan tile (FR-TBL-02). Tap opens; long press or the menu button shows Transfer, Merge and Mark cleaned. */
-export function TableTile({ table, now, onTap, onMenu }: { table: TableDto; now: Date; onTap: () => void; onMenu: () => void }) {
+/**
+ * One floor-plan tile (FR-TBL-02): round for small tables, a rounded square from six seats. Tap opens; long press or
+ * the menu button shows Transfer, Merge and Mark cleaned. A table with food ready in the kitchen gets a green ring.
+ */
+export function TableTile({
+  table,
+  now,
+  onTap,
+  onMenu,
+}: {
+  table: TableDto;
+  now: Date;
+  onTap: () => void;
+  onMenu: () => void;
+}) {
   const { t } = useTranslation();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressed = useRef(false);
@@ -33,12 +47,19 @@ export function TableTile({ table, now, onTap, onMenu }: { table: TableDto; now:
   };
   const endPress = () => timer.current && clearTimeout(timer.current);
   const seated = table.seatedAt ? minutesSince(table.seatedAt, now) : null;
+  const look = tileLook(table);
+  const busy = table.status === 'Occupied';
 
   return (
-    <div className={cn('relative rounded-[8px] border-2 bg-white transition-shadow', STATUS_STYLE[table.status], table.readyKots > 0 && 'ring-4 ring-emerald-400/70')}>
+    <div className="relative">
       <button
         type="button"
-        className="flex min-h-32 w-full flex-col items-start gap-1 p-3 text-left"
+        className={cn(
+          'flex aspect-square w-full flex-col items-center justify-center gap-0.5 border-[1.5px] p-2 text-center transition-shadow',
+          table.capacity >= 6 ? 'rounded-[18px]' : 'rounded-full',
+          TILE_STYLE[look],
+          table.readyKots > 0 && 'ring-success ring-4 ring-offset-2',
+        )}
         onClick={() => !longPressed.current && onTap()}
         onPointerDown={startPress}
         onPointerUp={endPress}
@@ -47,30 +68,48 @@ export function TableTile({ table, now, onTap, onMenu }: { table: TableDto; now:
           e.preventDefault();
           onMenu();
         }}
-        aria-label={t('Table {{no}}, {{status}}', { no: table.tableNo, status: t(table.status) })}
+        aria-label={t('Table {{no}}, {{status}}', {
+          no: table.tableNo,
+          status: look === 'BillPending' ? t('Bill requested') : t(table.status),
+        })}
       >
-        <span className="text-xl font-bold">{table.tableNo}</span>
-        <span className="flex items-center gap-2 text-xs">
-          <span className={cn('font-semibold uppercase', STATUS_TEXT[table.status])}>{t(table.status)}</span>
-          <span className="flex items-center gap-1 text-muted"><Users className="size-3" aria-hidden />{table.guestCount ?? 0}/{table.capacity}</span>
+        <span className="font-display text-[22px] leading-tight font-bold">{table.tableNo}</span>
+        <span className="text-xs font-medium">
+          {busy && table.guestCount
+            ? t('{{n}} of {{total}} seats', { n: table.guestCount, total: table.capacity })
+            : t('{{n}} seats', { n: table.capacity })}
         </span>
-        {table.status === 'Occupied' && (
+        {busy && (
           <>
-            <Money value={table.runningTotal ?? 0} className="text-base font-semibold" />
-            {seated !== null && <span className="text-xs text-muted">{t('{{min}} min seated', { min: seated })}</span>}
+            <Money value={table.runningTotal ?? 0} className="text-xs font-semibold" />
+            {seated !== null && <span className="text-xs">{t('{{min}} min seated', { min: seated })}</span>}
           </>
         )}
-        {table.nextReservation && table.status !== 'Occupied' && (
-          <span className="text-xs text-table-reserved">
-            {localTime(table.nextReservation.reservedFor)} · {table.nextReservation.customerName} ({table.nextReservation.partySize})
+        {table.nextReservation && !busy && (
+          <span className="line-clamp-2 text-xs font-semibold">
+            {localTime(table.nextReservation.reservedFor)} · {table.nextReservation.customerName} (
+            {table.nextReservation.partySize})
           </span>
         )}
-        <span className="mt-auto flex flex-wrap gap-1">
-          {table.readyKots > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-semibold text-white"><ChefHat className="size-3" aria-hidden />{t('Ready')}</span>}
-          {table.billRequested && <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-white"><BellRing className="size-3" aria-hidden />{t('Bill requested')}</span>}
-        </span>
+        {table.status === 'Cleaning' && <span className="text-xs font-semibold">{t('Cleaning')}</span>}
+        {(table.readyKots > 0 || table.billRequested) && (
+          <span className="mt-0.5 flex flex-wrap justify-center gap-1">
+            {table.readyKots > 0 && (
+              <span className="bg-success inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold text-white">
+                <ChefHat className="size-3" aria-hidden />
+                {t('Ready')}
+              </span>
+            )}
+            {table.billRequested && <BellRing className="size-3.5" aria-hidden />}
+          </span>
+        )}
       </button>
-      <button type="button" onClick={onMenu} className="absolute top-1 right-1 hidden size-9 place-items-center rounded-[6px] text-muted hover:bg-white tablet:grid" aria-label={t('More actions for table {{no}}', { no: table.tableNo })}>
+      <button
+        type="button"
+        onClick={onMenu}
+        className="text-muted hover:text-ink border-border tablet:grid absolute -top-1 -right-1 hidden size-11 place-items-center rounded-full border bg-white shadow-sm"
+        aria-label={t('More actions for table {{no}}', { no: table.tableNo })}
+      >
         <MoreVertical className="size-4" />
       </button>
     </div>

@@ -7,6 +7,8 @@ export const qk = {
     all: ['menu'] as const,
     categories: () => ['menu', 'categories'] as const,
     recipe: (id: number) => ['menu', 'recipe', id] as const,
+    /** Add-on groups (admin); under `menu` so menu mutations refresh them too. */
+    modifierGroups: () => ['menu', 'modifier-groups'] as const,
   },
   orders: {
     all: ['orders'] as const,

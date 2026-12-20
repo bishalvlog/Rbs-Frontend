@@ -7,6 +7,7 @@ import { notify, showProblem } from '@/shared/components/ProblemToast';
 import { QuantityStepper } from '@/shared/components/QuantityStepper';
 import { Button } from '@/shared/components/ui/button';
 import { Dialog, DialogContent, DialogFooter } from '@/shared/components/ui/dialog';
+import { DateInput } from '@/shared/components/DateInput';
 import { Input, Label, Select, Textarea } from '@/shared/components/ui/input';
 import { NEEDS_REFERENCE } from '@/shared/constants/enums';
 import { localIsoDate, localTime } from '@/shared/lib/dates';
@@ -113,11 +114,10 @@ export function ReservationDialog({
           <div className="tablet:grid-cols-3 grid gap-3">
             <div className="space-y-1">
               <Label htmlFor="res-date">{t('Date')}</Label>
-              <Input
+              <DateInput
                 id="res-date"
-                type="date"
                 value={date}
-                onChange={(e) => setDate(e.target.value)}
+                onChange={setDate}
                 aria-invalid={!!date && !!errors.when}
                 aria-describedby={date && errors.when ? 'res-when-err' : undefined}
               />
@@ -209,7 +209,7 @@ export function ReservationDialog({
             />
           </div>
           {clash && (
-            <p className="rounded-[6px] bg-amber-50 p-3 text-sm text-amber-900" role="alert">
+            <p className="rounded-input bg-warning-tint text-warning p-3 text-sm" role="alert">
               {clash}
             </p>
           )}

@@ -1,49 +1,106 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
+@import '@fontsource-variable/space-grotesk';
 @import '@fontsource/noto-sans-devanagari/400.css';
 @import '@fontsource/noto-sans-devanagari/600.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Design tokens (frontend design, "Design tokens" table, navy palette). */
+/*
+ * Styling conventions
+ * - Colours, radii, fonts and breakpoints are tokens in @theme below; components use the token classes they generate
+ *   (bg-primary, text-muted, rounded-input, rounded-card, tablet:, pos:), never raw hex values or rounded-[6px].
+ *   Re-theming the app means changing these tokens only.
+ * - A pattern repeated across screens becomes either a React component (Button, Card, Badge, VegMark) or, when it is
+ *   pure styling with no markup, an @utility here (tap-target, checkerboard).
+ * - print.css styles the 80 mm receipts and KOTs only; it is loaded inside the print iframe.
+ */
+
+/*
+ * Design tokens: the "Rasoi" design handoff (docs/design/DESIGN-BRIEF.md). Contrast checked against WCAG 2.2 AA:
+ * - primary #C0561A (the brief's #C2571A darkened one step: white text 4.58:1; #C2571A gives 4.49:1, just under 4.5)
+ * - muted #5F6B66 on page 5.05:1, on white 5.55:1, on table header 5.27:1
+ * - badge inks on their tints: warning 5.54, success 4.69, info 6.71, neutral 6.75, danger 5.67
+ * - the accent #E8772E is a fill only (white on it is 2.95:1): text on it is the sidebar ink (5.61:1)
+ * - switch-off track #8E897D (the brief's #C9C4B8 is 1.74:1 on white; controls need 3:1)
+ */
 @theme {
   --font-sans: 'Inter Variable', 'Noto Sans Devanagari', system-ui, sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Inter Variable', 'Noto Sans Devanagari', system-ui, sans-serif;
 
-  --color-primary: #1e3a5f;
-  --color-primary-hover: #152b47;
-  --color-primary-tint: #e3e9f1;
-  --color-scrollbar: #cbd5e1;
-  --color-scrollbar-hover: #94a3b8;
+  /* main action (buttons, links, focus); accent is the orange fill (active nav, highlights, bars) */
+  --color-primary: #c0561a;
+  --color-primary-hover: #a94b16;
+  --color-primary-tint: #fff1e6;
+  /* text on primary-tint (orange text on the tint is 4.14:1; this ink is 5.54:1) */
+  --color-primary-ink: #a14710;
+  --color-accent: #e8772e;
+  --color-accent-ink: #10221b;
+
+  /* dark green: sidebar, "dark" buttons, active chips, kitchen screen */
+  --color-sidebar: #10221b;
+  --color-sidebar-raised: #2c4a3e;
+  --color-sidebar-ink: #e7efea;
+  --color-sidebar-muted: #9db3a8;
+  --color-sidebar-line: #1e3a2e;
+  --color-dark: #10221b;
+  --color-dark-hover: #1d3a2f;
+
+  --color-ink: #16191b;
+  --color-muted: #5f6b66;
+  --color-border: #e3e0d8;
+  --color-divider: #eceae4;
+  --color-canvas: #f5f4f0;
+  --color-surface-muted: #faf9f6;
+  --color-segment: #eceae4;
+  --color-neutral-tint: #f1efea;
+  --color-neutral-ink: #4a5551;
+
+  --color-success: #1f7a4d;
+  --color-success-strong: #17603c;
+  --color-success-tint: #e6f4ec;
+  --color-warning: #a14710;
+  --color-warning-tint: #fff1e6;
+  --color-danger: #b3261e;
+  --color-danger-tint: #fcebea;
+  --color-info: #2f4da0;
+  --color-info-tint: #e9eef9;
+  --color-switch-off: #8e897d;
+
+  --color-scrollbar: #d9d4c8;
+  --color-scrollbar-hover: #a8a294;
   --color-scrollbar-dark: rgb(255 255 255 / 0.28);
   --color-scrollbar-dark-hover: rgb(255 255 255 / 0.45);
-  --color-ink: #0f172a;
-  --color-muted: #475569;
-  --color-border: #e2e8f0;
-  --color-canvas: #f8fafc;
-  --color-danger: #b42318;
-  --color-danger-tint: #fdecea;
-  --color-success: #3f7d58;
-  --color-success-strong: #2f5e42;
 
-  --color-table-available: #3f7d58;
-  --color-table-occupied: #a86a1e;
-  --color-table-reserved: #3b5b8c;
-  --color-table-cleaning: #8a8f98;
+  /* floor plan: free (white, dashed), occupied (dark green), reserved (info), bill requested (accent) */
+  --color-table-available: #1f7a4d;
+  --color-table-occupied: #2c4a3e;
+  --color-table-reserved: #2f4da0;
+  --color-table-billing: #e8772e;
+  --color-table-cleaning: #8e897d;
 
-  --color-kds-screen: #1b2430;
-  --color-kds-card: #243042;
-  --color-kds-text: #e2e8f0;
-  --color-kds-start: #2e4a6b;
-  --color-kds-ready: #355e4b;
-  --color-age-fresh: #64748b;
-  --color-age-warn: #b08a4a;
-  --color-age-late: #a0524b;
-  --color-age-fresh-strong: #475569;
-  --color-age-warn-strong: #7d5f22;
-  --color-age-late-strong: #8b3f39;
+  /* kitchen display: dark green screen, lighter columns, white tickets */
+  --color-kds-screen: #10221b;
+  --color-kds-column: #1a3329;
+  --color-kds-card: #ffffff;
+  --color-kds-text: #e7efea;
+  --color-kds-card-text: #16191b;
+  --color-kds-start: #10221b;
+  --color-kds-ready: #1f7a4d;
+  --color-kds-late: #ff8a7a; /* late count on the dark column: 5.9:1 */
+  --color-kds-dot-new: #7fb2ff;
+  --color-kds-dot-ready: #4cc38a;
+  --color-age-fresh: #f1efea;
+  --color-age-warn: #e8772e;
+  --color-age-late: #b3261e;
+  --color-age-fresh-strong: #4a5551;
+  --color-age-warn-strong: #a14710;
+  --color-age-late-strong: #b3261e;
 
-  --radius-card: 8px;
-  --radius-input: 6px;
+  --radius-card: 16px;
+  --radius-input: 12px;
+
+  --shadow-card: 0 1px 2px rgb(16 34 27 / 0.06);
 
   --breakpoint-tablet: 768px;
   --breakpoint-pos: 1366px;
@@ -54,6 +111,57 @@
   --text-lg: 20px;
   --text-xl: 24px;
   --text-2xl: 32px;
+}
+
+/* 44 px square icon button (NFR-USE-01 touch target), icon centred, input radius. Colours are added per use. */
+@utility tap-target {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-input);
+}
+
+/*
+ * Data tables (design brief): header row on #FAF9F6 in 12 px uppercase muted, 12/16 px cells, hairline row dividers.
+ * Put it on the <table>. Its cell padding and borders win over utility classes on single cells.
+ */
+@utility data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-sm);
+  & thead th {
+    background: var(--color-surface-muted);
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 12px 16px;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--color-divider);
+  }
+  /* header cells start-aligned unless an alignment class says otherwise (numbers use text-end) */
+  & thead th:not(.text-end, .text-right, .text-center) {
+    text-align: start;
+  }
+  & tbody td,
+  & tbody th {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--color-divider);
+    vertical-align: middle;
+  }
+  & tbody tr:last-child td,
+  & tbody tr:last-child th {
+    border-bottom: 0;
+  }
+  & tfoot td,
+  & tfoot th {
+    padding: 12px 16px;
+    font-weight: 600;
+    border-top: 2px solid var(--color-ink);
+  }
 }
 
 /* Shows transparent areas of a picture (logo cropper). */
@@ -76,6 +184,14 @@
   }
   body {
     font-size: 14px;
+  }
+  /* headings and big numbers in Space Grotesk; body text stays Inter (Nepali falls back to Noto Sans Devanagari) */
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
   }
   :focus-visible {
     outline: 2px solid var(--color-primary);

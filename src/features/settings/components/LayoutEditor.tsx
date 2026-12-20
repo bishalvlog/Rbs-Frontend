@@ -162,7 +162,7 @@ export function LayoutEditor({
         {unavailable && (
           <div
             role="alert"
-            className="border-danger/40 bg-danger-tint text-danger rounded-[6px] border px-3 py-2 text-sm"
+            className="border-danger/40 bg-danger-tint text-danger rounded-input border px-3 py-2 text-sm"
           >
             {t(
               'Saving the layout is not available yet: the server has not been updated. Your changes are kept on this page.',
@@ -172,12 +172,12 @@ export function LayoutEditor({
         {fallback && (
           <div
             role="status"
-            className="rounded-[6px] border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+            className="rounded-input border-warning/40 bg-warning-tint text-warning border px-3 py-2 text-sm"
           >
             {t('The saved layout could not be loaded, so the defaults are shown.')}
           </div>
         )}
-        <div className="bg-primary-tint text-primary flex gap-2 rounded-[6px] px-3 py-2 text-sm">
+        <div className="bg-primary-tint text-primary-ink rounded-input flex gap-2 px-3 py-2 text-sm">
           <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
           <div>{notes}</div>
         </div>

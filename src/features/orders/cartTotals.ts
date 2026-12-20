@@ -3,8 +3,21 @@ import { previewBill, type BillPreview, type Rates } from '@/shared/lib/billCalc
 import { dec, type D } from '@/shared/lib/decimal';
 import type { CartLine } from '@/stores/cartStore';
 
-/** A new cart line's amount, in decimals (no floating-point money). */
-export const lineAmount = (l: Pick<CartLine, 'unitPrice' | 'quantity'>): D => dec(l.unitPrice).times(l.quantity);
+/** Per-unit add-on total of a line. */
+export const modifiersTotal = (mods: readonly { price: number }[] | undefined): D =>
+  (mods ?? []).reduce((s, m) => s.plus(m.price), dec(0));
+
+/** Per-unit price of a line: base price plus its add-ons. */
+export const unitTotal = (l: Pick<CartLine, 'unitPrice'> & { modifiers?: readonly { price: number }[] }): D =>
+  dec(l.unitPrice).plus(modifiersTotal(l.modifiers));
+
+/**
+ * A new cart line's amount, (base + add-ons) x quantity, in decimals (no floating-point money). Add-ons follow the
+ * item's service charge and VAT flags, so they are part of the line amount the bill preview taxes.
+ */
+export const lineAmount = (
+  l: Pick<CartLine, 'unitPrice' | 'quantity'> & { modifiers?: readonly { price: number }[] },
+): D => unitTotal(l).times(l.quantity);
 
 /** Total quantity of the given lines (Send KOT shows the new lines; the phone cart button shows everything). */
 export const totalQuantity = (lines: { quantity: number }[]): D => lines.reduce((s, l) => s.plus(l.quantity), dec(0));

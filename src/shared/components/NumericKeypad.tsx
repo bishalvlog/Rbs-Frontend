@@ -25,13 +25,17 @@ export function NumericKeypad({ value, onChange, allowDecimal, maxLength = 10, c
   };
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', allowDecimal ? '.' : 'clear', '0', 'back'];
   return (
-    <div className={cn('grid grid-cols-3 gap-2', className)} role="group" aria-label={t('Keypad for {{label}}', { label })}>
+    <div
+      className={cn('grid grid-cols-3 gap-2', className)}
+      role="group"
+      aria-label={t('Keypad for {{label}}', { label })}
+    >
       {keys.map((k) => (
         <button
           key={k}
           type="button"
           onClick={() => press(k)}
-          className="h-14 rounded-[6px] border border-border bg-white text-xl font-semibold tabular-nums hover:bg-primary-tint active:bg-primary-tint"
+          className="rounded-input border-border hover:bg-primary-tint active:bg-primary-tint h-14 border bg-white text-xl font-semibold tabular-nums"
           aria-label={k === 'back' ? t('Delete last digit') : k === 'clear' ? t('Clear') : k}
         >
           {k === 'back' ? <Delete className="mx-auto size-6" /> : k === 'clear' ? 'C' : k}

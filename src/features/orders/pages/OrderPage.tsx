@@ -8,10 +8,10 @@ import { Can, usePerm } from '@/shared/components/Can';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { Money } from '@/shared/components/Money';
 import { notify, showProblem } from '@/shared/components/ProblemToast';
-import { SearchBox } from '@/shared/components/SearchBox';
 import { ErrorState, LoadingState } from '@/shared/components/StatusPages';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { Button } from '@/shared/components/ui/button';
+import { Badge } from '@/shared/components/ui/misc';
 import { Dialog, DialogContent } from '@/shared/components/ui/dialog';
 import { Perm } from '@/shared/constants/permissions';
 import { useHotkeys, useSingleFlight } from '@/shared/hooks';
@@ -24,8 +24,9 @@ import { useOfflineStore } from '@/stores/offlineStore';
 import { estimateCart, lineAmount, liveItems, totalQuantity } from '../cartTotals';
 import { CartPanel } from '../components/CartPanel';
 import { CategoryTabs, type CategoryTab } from '../components/CategoryTabs';
-import { ItemNoteDialog } from '../components/ItemNoteDialog';
+import { ItemNoteDialog, type ItemChoice } from '../components/ItemNoteDialog';
 import { MenuGrid } from '../components/MenuGrid';
+import { MenuSearch } from '../components/MenuSearch';
 import {
   useCancelOrder,
   useGenerateSingleBill,
@@ -36,6 +37,7 @@ import {
   useToggleAvailability,
   useVoidItem,
 } from '../hooks';
+import { groupProblems, groupsOf, modifierErrorLine } from '../modifiers';
 import { usePosStore } from '../posStore';
 import { cartProblem } from '../schemas';
 
@@ -63,8 +65,15 @@ export function Component() {
   const touchRecent = usePosStore((s) => s.touch);
 
   const [category, setCategory] = useState('');
-  const [search, setSearch] = useState('');
+  /** Order of the Recent tab, fixed when it is opened so cards do not move while dishes are tapped. */
+  const [recentView, setRecentView] = useState<number[]>([]);
+  const chooseTab = (id: string) => {
+    if (id === 'recent') setRecentView(recent);
+    setCategory(id);
+  };
   const [noteFor, setNoteFor] = useState<CartLine | null>(null);
+  /** An item with add-on groups waiting for its choices before it goes into the cart. */
+  const [customising, setCustomising] = useState<MenuItemDto | null>(null);
   const [voiding, setVoiding] = useState<OrderItemDto | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -91,23 +100,23 @@ export function Component() {
       .filter((c) => c.isActive && c.items.length)
       .map((c) => ({ id: String(c.categoryId), name: c.name, count: c.items.length }));
     const recentItems = recent.filter((id) => allItems.some((i) => i.menuItemId === id));
-    return recentItems.length ? [{ id: 'recent', name: t('Recent'), count: recentItems.length }, ...list] : list;
+    // Recent goes last, so adding the first dish never shifts the pills or switches the menu shown.
+    return recentItems.length ? [...list, { id: 'recent', name: t('Recent'), count: recentItems.length }] : list;
   }, [menu.data, recent, allItems, t]);
-  const activeTab = category || tabs[0]?.id || '';
+  const activeTab =
+    category && tabs.some((tab) => tab.id === category)
+      ? category
+      : (tabs.find((tab) => tab.id !== 'recent')?.id ?? '');
 
   const visible = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (q)
-      return allItems.filter(
-        (i) => i.code.toLowerCase() === q || i.name.toLowerCase().includes(q) || i.code.toLowerCase().startsWith(q),
-      );
     if (activeTab === 'recent')
-      return recent.map((id) => allItems.find((i) => i.menuItemId === id)).filter((i): i is MenuItemDto => !!i);
+      return [...recentView, ...recent.filter((id) => !recentView.includes(id))]
+        .map((id) => allItems.find((i) => i.menuItemId === id))
+        .filter((i): i is MenuItemDto => !!i);
     return (menu.data ?? []).find((c) => String(c.categoryId) === activeTab)?.items ?? [];
-  }, [search, allItems, activeTab, recent, menu.data]);
+  }, [allItems, activeTab, recent, recentView, menu.data]);
 
-  const add = (item: MenuItemDto) => {
-    if (!item.isAvailable) return;
+  const putInCart = (item: MenuItemDto, choice?: ItemChoice) => {
     cart.add(userId, orderId, {
       menuItemId: item.menuItemId,
       code: item.code,
@@ -115,9 +124,20 @@ export function Component() {
       unitPrice: item.price,
       serviceChargeable: item.isServiceChargeable,
       vatable: item.taxId != null,
+      modifiers: choice?.modifiers ?? [],
+      note: choice?.note ?? '',
     });
     touchRecent(item.menuItemId);
   };
+
+  /** Adds an item; one with add-on groups opens the customise dialog first. */
+  const add = (item: MenuItemDto) => {
+    if (!item.isAvailable || !open) return;
+    if (groupsOf(item).length) setCustomising(item);
+    else putInCart(item);
+  };
+
+  const unavailable = (item: MenuItemDto) => notify.warning(t('{{name}} is not available (86)', { name: item.name }));
 
   /** Typing an exact item code and pressing Enter adds it (FR-ORD-01). Returns true when the item was added. */
   const addByCode = (text: string) => {
@@ -129,12 +149,11 @@ export function Component() {
       return false;
     }
     if (!item.isAvailable) {
-      notify.warning(t('{{name}} is not available (86)', { name: item.name }));
+      unavailable(item);
       return false;
     }
     if (!open) return false;
     add(item);
-    setSearch('');
     return true;
   };
 
@@ -149,6 +168,15 @@ export function Component() {
     if (sendKot.isPending) return;
     const problem = cartProblem(lines);
     if (problem) return notify.warning(t(problem));
+    // a line added before its item got a required add-on group (or whose options changed) must be customised first
+    const incomplete = lines.find((l) => {
+      const item = allItems.find((i) => i.menuItemId === l.menuItemId);
+      return item && groupProblems(groupsOf(item), new Set(l.modifiers.map((m) => m.modifierId))).length > 0;
+    });
+    if (incomplete) {
+      notify.warning(t('Choose the add-ons for {{name}} first.', { name: incomplete.name }));
+      return setNoteFor(incomplete);
+    }
     try {
       const res = await sendKot.mutateAsync(lines);
       // only the lines that were sent: a line added while the request ran stays in the cart
@@ -161,7 +189,13 @@ export function Component() {
       if (res.queued) notify.warning(t('Saved offline'), t('The KOT will be sent when the connection returns.'));
       else notify.success(t('KOT sent'));
     } catch (e) {
-      showProblem(e);
+      // 400 with Items[i].ModifierIds: reopen that line's add-ons
+      const bad = modifierErrorLine(e);
+      const line = bad ? lines[bad.index] : undefined;
+      if (bad && line) {
+        notify.warning(t('Check the add-ons for {{name}}', { name: line.name }), bad.message || undefined);
+        setNoteFor(line);
+      } else showProblem(e);
     }
   };
 
@@ -193,14 +227,32 @@ export function Component() {
     ? estimateCart(o, lines, rates).grandTotal
     : [...liveItems(o).map((i) => dec(i.lineTotal)), ...lines.map(lineAmount)].reduce((s, v) => s.plus(v), dec(0));
   const cartQty = totalQuantity([...liveItems(o), ...lines]);
+  // quantity of each dish on this ticket, for the badge on its card
+  const ticketQty = new Map<number, number>();
+  for (const l of [...liveItems(o), ...lines])
+    ticketQty.set(
+      l.menuItemId,
+      dec(ticketQty.get(l.menuItemId) ?? 0)
+        .plus(l.quantity)
+        .toNumber(),
+    );
+
+  // unsent quantity of each dish: only these can be taken off from the card (sent ones are voided from the ticket)
+  const unsentQty = new Map<number, number>();
+  for (const l of lines)
+    unsentQty.set(
+      l.menuItemId,
+      dec(unsentQty.get(l.menuItemId) ?? 0)
+        .plus(l.quantity)
+        .toNumber(),
+    );
+  const takeOne = (item: MenuItemDto) => {
+    const line = lines.findLast((l) => l.menuItemId === item.menuItemId);
+    if (line) cart.setQuantity(userId, orderId, line.clientLineId, line.quantity - 1);
+  };
 
   const cartActions = (
     <>
-      <Button size="lg" onClick={() => void send()} disabled={!canSend || !open} loading={sendKot.isPending}>
-        <Send />
-        {t('Send KOT')}
-        {lines.length > 0 && ` (${formatQty(totalQuantity(lines))})`}
-      </Button>
       <div className="grid grid-cols-2 gap-2">
         <Button
           variant="secondary"
@@ -217,9 +269,32 @@ export function Component() {
           <BellRing />
           {o.billRequestedAt ? t('Bill requested') : t('Request bill')}
         </Button>
-        {canBill ? (
+        <Button
+          variant="danger-outline"
+          disabled={!open || o.items.some((i) => i.status !== 'Pending' && i.status !== 'Void')}
+          onClick={() => setCancelling(true)}
+        >
+          <XCircle />
+          {t('Cancel order')}
+        </Button>
+      </div>
+      <div className="flex gap-2">
+        <Button
+          variant="dark"
+          size="xl"
+          className="flex-1"
+          onClick={() => void send()}
+          disabled={!canSend || !open}
+          loading={sendKot.isPending}
+        >
+          <Send />
+          {t('Send KOT')}
+          {lines.length > 0 && ` (${formatQty(totalQuantity(lines))})`}
+        </Button>
+        {canBill && (
           <Button
-            variant="secondary"
+            size="xl"
+            className="flex-1"
             disabled={!open || !online || sendKot.isPending}
             loading={generateBill.isPending}
             onClick={() => void makeBill()}
@@ -227,15 +302,6 @@ export function Component() {
           >
             <ReceiptText />
             {t('Generate bill')}
-          </Button>
-        ) : (
-          <Button
-            variant="danger-outline"
-            disabled={!open || o.items.some((i) => i.status !== 'Pending' && i.status !== 'Void')}
-            onClick={() => setCancelling(true)}
-          >
-            <XCircle />
-            {t('Cancel order')}
           </Button>
         )}
       </div>
@@ -252,12 +318,26 @@ export function Component() {
       onRemove={(l) => cart.remove(userId, orderId, l.clientLineId)}
       onVoid={setVoiding}
       actions={cartActions}
+      header={
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-muted text-[13px]">{t('Ticket #{{no}}', { no: o.orderNo })}</p>
+            <h2 className="font-display truncate text-[22px] font-semibold">
+              {o.tableNo ? t('Table {{no}}', { no: o.tableNo }) : (o.customerName ?? t(o.orderType))}
+            </h2>
+          </div>
+          <Badge tone="success" className="shrink-0 py-1.5">
+            {t(o.orderType)}
+            {o.tableNo && ` · ${o.guestCount === 1 ? t('1 guest') : t('{{n}} guests', { n: o.guestCount })}`}
+          </Badge>
+        </div>
+      }
     />
   );
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="border-border flex flex-wrap items-center gap-3 border-b bg-white px-4 py-2">
+      <header className="border-divider flex flex-wrap items-center gap-3 border-b bg-white px-4 py-2.5">
         <Button asChild variant="ghost" size="icon">
           <Link
             to={o.tableNo ? '/tables' : '/orders/new'}
@@ -267,7 +347,7 @@ export function Component() {
           </Link>
         </Button>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-semibold">
+          <h1 className="font-display truncate text-xl font-semibold">
             {o.tableNo ? t('Table {{no}}', { no: o.tableNo }) : t(o.orderType)} · #{o.orderNo}
           </h1>
           <p className="text-muted text-xs">
@@ -285,48 +365,53 @@ export function Component() {
         )}
       </header>
       {others.length > 0 && (
-        <div className="flex items-center gap-2 bg-amber-50 px-4 py-2 text-sm text-amber-900" role="status">
+        <div className="bg-warning-tint text-warning flex items-center gap-2 px-4 py-2 text-sm" role="status">
           <AlertTriangle className="size-4 shrink-0" aria-hidden />
           {t('Another user left {{count}} unsent lines on this order on this device. They were not sent.', {
             count: others.reduce((s, c) => s + c.lines.length, 0),
           })}
-          <Button size="sm" variant="ghost" onClick={() => setDiscarding(true)}>
+          <Button size="sm" variant="danger-outline" onClick={() => setDiscarding(true)}>
             {t('Discard them')}
           </Button>
         </div>
       )}
       {!open && (
-        <p className="bg-primary-tint text-primary px-4 py-2 text-sm">
+        <p className="bg-primary-tint text-primary-ink px-4 py-2 text-sm">
           {t('This order is {{status}} and cannot be changed.', { status: t(o.status) })}
         </p>
       )}
-      <div className="pos:grid-cols-[200px_minmax(0,1fr)_380px] tablet:grid-cols-[minmax(0,1fr)_340px] grid min-h-0 flex-1 gap-0">
-        <aside className="border-border bg-canvas tablet:col-span-2 pos:col-span-1 pos:border-r pos:border-b-0 border-b p-3">
-          <CategoryTabs
-            tabs={tabs}
-            value={activeTab}
-            onChange={(id) => {
-              setCategory(id);
-              setSearch('');
-            }}
-          />
-        </aside>
-        <section aria-label={t('Menu')} className="min-h-0 space-y-3 overflow-y-auto p-3">
-          <SearchBox
-            value={search}
-            onChange={setSearch}
-            onEnter={addByCode}
-            placeholder={t('Search menu or type an item code')}
-          />
+      <div className="pos:grid-cols-[minmax(0,1fr)_400px] tablet:grid-cols-[minmax(0,1fr)_340px] grid min-h-0 flex-1 gap-0">
+        <section aria-label={t('Menu')} className="tablet:p-6 min-h-0 space-y-4 overflow-y-auto p-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-muted text-sm">{t('Tap a dish to add it to the ticket')}</p>
+            <div className="pos:max-w-sm min-w-60 flex-1">
+              <MenuSearch
+                categories={menu.data ?? []}
+                onAdd={add}
+                onUnavailable={unavailable}
+                onEnter={addByCode}
+                disabled={!open}
+              />
+            </div>
+          </div>
+          <CategoryTabs tabs={tabs} value={activeTab} onChange={chooseTab} />
           <MenuGrid
             items={visible}
-            onAdd={open ? add : () => undefined}
+            onAdd={add}
             onLongPress={canManageMenu ? setEightySix : undefined}
+            inCart={ticketQty}
+            unsent={open ? unsentQty : undefined}
+            onRemove={takeOne}
           />
         </section>
-        <aside className="border-border tablet:block hidden min-h-0 border-l bg-white">{panel}</aside>
+        <aside
+          aria-label={t('Current ticket')}
+          className="border-divider tablet:block hidden min-h-0 border-l bg-white"
+        >
+          {panel}
+        </aside>
       </div>
-      <div className="border-border tablet:hidden sticky bottom-0 border-t bg-white p-3">
+      <div className="border-divider tablet:hidden sticky bottom-0 border-t bg-white p-3">
         <Button size="lg" className="w-full" onClick={() => setSheetOpen(true)}>
           <ShoppingCart />
           {t('Cart')} ({formatQty(cartQty)})
@@ -342,9 +427,24 @@ export function Component() {
       {noteFor && (
         <ItemNoteDialog
           name={noteFor.name}
+          basePrice={noteFor.unitPrice}
+          quantity={noteFor.quantity}
+          groups={groupsOf(allItems.find((i) => i.menuItemId === noteFor.menuItemId) ?? {})}
+          modifiers={noteFor.modifiers ?? []}
           value={noteFor.note}
-          onSave={(n) => cart.setNote(userId, orderId, noteFor.clientLineId, n)}
+          onSave={(c) => cart.customise(userId, orderId, noteFor.clientLineId, c.modifiers, c.note)}
           onClose={() => setNoteFor(null)}
+        />
+      )}
+      {customising && (
+        <ItemNoteDialog
+          mode="add"
+          name={customising.name}
+          basePrice={customising.price}
+          groups={groupsOf(customising)}
+          value=""
+          onSave={(c) => putInCart(customising, c)}
+          onClose={() => setCustomising(null)}
         />
       )}
 

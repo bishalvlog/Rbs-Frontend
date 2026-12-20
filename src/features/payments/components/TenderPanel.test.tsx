@@ -24,7 +24,7 @@ describe('TenderPanel', () => {
     expect(pay).toBeDisabled(); // no cash entered yet
 
     await user.type(screen.getByLabelText('Cash received', { selector: 'input' }), '1000');
-    expect(screen.getByText('Change due').nextSibling).toHaveTextContent('Rs 51.00');
+    expect(screen.getByText('Change due').nextSibling).toHaveTextContent('Rs. 51.00');
 
     await user.click(pay);
     await waitFor(() => expect(onSettled).toHaveBeenCalledWith(expect.objectContaining({ status: 'Paid' })));
@@ -62,7 +62,9 @@ describe('TenderPanel', () => {
     await user.type(screen.getByLabelText('Reference no.'), 'APP-778812');
     await user.click(add);
 
-    await waitFor(() => expect(body).toEqual({ method: 'Card', amount: 500, tenderedAmount: null, referenceNo: 'APP-778812' }));
+    await waitFor(() =>
+      expect(body).toEqual({ method: 'Card', amount: 500, tenderedAmount: null, referenceNo: 'APP-778812' }),
+    );
     expect(onSettled).not.toHaveBeenCalled();
   });
 
@@ -73,7 +75,9 @@ describe('TenderPanel', () => {
       http.post(apiUrl('/bills/9/payments'), ({ request }) => {
         keys.push(request.headers.get('Idempotency-Key'));
         calls += 1;
-        return calls === 1 ? HttpResponse.error() : HttpResponse.json(bill({ paidAmount: 949, balance: 0, status: 'Paid' }));
+        return calls === 1
+          ? HttpResponse.error()
+          : HttpResponse.json(bill({ paidAmount: 949, balance: 0, status: 'Paid' }));
       }),
     );
     const onSettled = vi.fn();

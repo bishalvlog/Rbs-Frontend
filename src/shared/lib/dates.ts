@@ -64,6 +64,54 @@ export function bsToAdIso(bs: BsDate): string {
   return format(new NepaliDate(bs.year, bs.month - 1, bs.day).toJsDate(), 'yyyy-MM-dd');
 }
 
+/** Years the BS converter supports (nepali-date-converter throws outside them). */
+export const BS_YEAR_MIN = 2000;
+export const BS_YEAR_MAX = 2090;
+/** Last day of Chaitra in BS_YEAR_MAX, the converter's last date. */
+const BS_LAST_DAY = 30;
+
+/** Last AD date the converter supports. */
+export const bsMaxAdIso = () => bsToAdIso({ year: BS_YEAR_MAX, month: 12, day: BS_LAST_DAY });
+
+/** BS date of an AD calendar date "YYYY-MM-DD" (no time zone shift). */
+export const adIsoToBs = (iso: string): BsDate => toBs(`${iso}T12:00:00Z`);
+
+/** Adds days to an AD calendar date "YYYY-MM-DD". */
+export function addDaysIso(iso: string, days: number): string {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Number of days in a BS month (29 to 32). */
+export function bsDaysInMonth(year: number, month: number): number {
+  // The converter stops at 2090-12-30, so the month after the last one cannot be built.
+  if (year === BS_YEAR_MAX && month === 12) return BS_LAST_DAY;
+  const { from, to } = bsMonthRange(year, month);
+  return Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000) + 1;
+}
+
+/** A typed BS date "YYYY-MM-DD" (or YYYY/MM/DD) as an AD calendar date, or null when it is not a real BS date. */
+export function parseBsInput(v: string): string | null {
+  const m = /^\s*(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\s*$/.exec(v);
+  if (!m) return null;
+  const [year, month, day] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if (year < BS_YEAR_MIN || year > BS_YEAR_MAX || month < 1 || month > 12 || day < 1) return null;
+  try {
+    if (day > bsDaysInMonth(year, month)) return null;
+    return bsToAdIso({ year, month, day });
+  } catch {
+    return null;
+  }
+}
+
+/** A typed AD date "YYYY-MM-DD" (or YYYY/MM/DD) normalised, or null when it is not a real date. */
+export function parseAdInput(v: string): string | null {
+  const m = /^\s*(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\s*$/.exec(v);
+  if (!m) return null;
+  return validIsoDate(`${m[1]}-${m[2]!.padStart(2, '0')}-${m[3]!.padStart(2, '0')}`);
+}
+
 /** Fiscal year label such as "2083/84": Shrawan 1 to Ashadh end. */
 export function fiscalYear(d: Date | string): string {
   const bs = toBs(d);

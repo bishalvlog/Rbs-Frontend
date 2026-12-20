@@ -1,3 +1,4 @@
+import { useCalendarSync } from '@/shared/hooks/useCalendarSync';
 import { Outlet } from 'react-router';
 import { useSessionBootstrap } from '@/features/auth';
 import { LoadingState } from '@/shared/components/StatusPages';
@@ -8,6 +9,7 @@ import { useAuthStore } from '@/stores/authStore';
 export function SessionGate() {
   useSessionBootstrap();
   useOnlineStatus();
+  useCalendarSync();
   const ready = useAuthStore((s) => s.ready);
   if (!ready) {
     return (

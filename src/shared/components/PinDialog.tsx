@@ -75,7 +75,7 @@ export function PinDialog() {
     <Dialog open={!!request} onOpenChange={(o) => !o && close(null)}>
       <DialogContent size="sm" title={t('Manager approval')} description={t(ACTION_LABELS[permission] ?? permission)}>
         <div className="space-y-4">
-          <div className="bg-primary-tint text-primary flex items-center gap-2 rounded-[6px] p-3 text-sm">
+          <div className="bg-primary-tint text-primary-ink rounded-input flex items-center gap-2 p-3 text-sm">
             <ShieldCheck className="size-5 shrink-0" aria-hidden />
             {t('A manager must enter their PIN to allow this action once.')}
           </div>
@@ -92,9 +92,9 @@ export function PinDialog() {
                   onClick={() => setApprover(a.userId)}
                   aria-pressed={selected === a.userId}
                   className={cn(
-                    'min-h-11 rounded-[6px] border px-3 py-2 text-left text-sm',
+                    'rounded-input min-h-11 border px-3 py-2 text-left text-sm',
                     selected === a.userId
-                      ? 'border-primary bg-primary-tint text-primary font-semibold'
+                      ? 'border-primary bg-primary-tint text-primary-ink font-semibold'
                       : 'border-border bg-white',
                   )}
                 >
@@ -121,7 +121,7 @@ export function PinDialog() {
                 e.preventDefault();
                 if (!e.repeat) void submit();
               }}
-              className="border-border h-12 w-full rounded-[6px] border text-center text-2xl tracking-[0.5em]"
+              className="border-border rounded-input h-12 w-full border text-center text-2xl tracking-[0.5em]"
               aria-invalid={!!error}
               aria-describedby={error ? 'override-pin-error' : undefined}
             />

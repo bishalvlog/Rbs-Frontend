@@ -114,7 +114,7 @@ export function ItemSalesPie({ date }: { date: string }) {
                 </Pie>
                 <Tooltip
                   formatter={(v, name) => [`${formatQty(Number(v))} ${t('sold')} · ${share(Number(v))}%`, String(name)]}
-                  labelStyle={{ color: '#0F172A' }}
+                  labelStyle={{ color: 'var(--color-ink)' }}
                 />
               </PieChart>
             </ResponsiveContainer>

@@ -13,6 +13,7 @@ import { Button } from '@/shared/components/ui/button';
 import { Card, CardHeader } from '@/shared/components/ui/misc';
 import { useHotkeys } from '@/shared/hooks';
 import { cn } from '@/shared/lib/cn';
+import { dec } from '@/shared/lib/decimal';
 import { localTime } from '@/shared/lib/dates';
 import { formatQty } from '@/shared/lib/money';
 import { useOfflineStore } from '@/stores/offlineStore';
@@ -74,7 +75,7 @@ export function Component() {
             ) : orders.length === 0 ? (
               <EmptyState title={t('No open orders')} />
             ) : (
-              <ul className="divide-border divide-y" role="listbox" aria-label={t('Orders waiting for a bill')}>
+              <ul className="divide-divider divide-y" role="listbox" aria-label={t('Orders waiting for a bill')}>
                 {orders.map((x) => (
                   <li key={x.orderId}>
                     <button
@@ -119,15 +120,15 @@ export function Component() {
             ) : unpaid.error && !unpaid.data ? (
               <ErrorState problem={unpaid.error} onRetry={() => void unpaid.refetch()} />
             ) : !unpaid.data?.length ? (
-              <p className="text-muted p-4 text-sm">{t('No unpaid bills.')}</p>
+              <p className="text-muted px-5 pb-5 text-sm">{t('No unpaid bills.')}</p>
             ) : (
-              <ul className="divide-border divide-y">
+              <ul className="divide-divider divide-y">
                 {unpaid.data.map((b) => (
                   <li key={b.billId}>
                     <button
                       type="button"
                       onClick={() => navigate(`/billing/${b.billId}`)}
-                      className="hover:bg-canvas flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2 text-left"
+                      className="hover:bg-surface-muted flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2 text-left"
                     >
                       <span>
                         <span className="font-semibold">{t('Invoice {{no}}', { no: b.invoiceNo })}</span>
@@ -138,7 +139,7 @@ export function Component() {
                       </span>
                       <span className="flex items-center gap-2">
                         <StatusBadge status={b.status} />
-                        <Money value={b.grandTotal - b.paidAmount} className="font-semibold" />
+                        <Money value={dec(b.grandTotal).minus(b.paidAmount)} className="font-semibold" />
                       </span>
                     </button>
                   </li>
@@ -160,8 +161,8 @@ export function Component() {
           ) : !o ? (
             <ErrorState problem={order.error} onRetry={() => void order.refetch()} />
           ) : (
-            <div className="p-4">
-              <ul className="divide-border divide-y text-sm">
+            <div className="px-5 pb-5">
+              <ul className="divide-divider divide-y text-sm">
                 {o.items
                   .filter((i) => i.status !== 'Void')
                   .map((i) => (
@@ -174,7 +175,7 @@ export function Component() {
                   ))}
               </ul>
               {unsent && (
-                <p className="mt-3 rounded-[6px] bg-amber-50 p-3 text-sm text-amber-900">
+                <p className="rounded-input bg-warning-tint text-warning mt-3 p-3 text-sm">
                   {t('Some items were not sent to the kitchen. Send or remove them before billing.')}
                 </p>
               )}

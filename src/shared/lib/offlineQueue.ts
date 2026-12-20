@@ -25,7 +25,13 @@ export type QueuedAction =
       kind: 'addItems';
       orderId: number;
       body: {
-        items: { menuItemId: number; quantity: number; specialInstructions?: string | null; clientLineId: string }[];
+        items: {
+          menuItemId: number;
+          quantity: number;
+          specialInstructions?: string | null;
+          clientLineId: string;
+          modifierIds?: number[];
+        }[];
       };
     })
   | (Queued & { kind: 'sendKot'; orderId: number });

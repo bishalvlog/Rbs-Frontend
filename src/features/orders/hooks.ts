@@ -9,6 +9,7 @@ import { withOverride } from '@/shared/lib/override';
 import { useAuthStore } from '@/stores/authStore';
 import type { CartLine } from '@/stores/cartStore';
 import { ordersApi } from './api';
+import { lineAmount, modifiersTotal } from './cartTotals';
 
 /** The offline menu copy is kept per outlet: menus and prices differ between outlets. */
 export const menuCacheKey = (outletId: number | null | undefined) => `rbs-menu-cache:${outletId ?? 'none'}`;
@@ -56,7 +57,9 @@ const pendingFromCart = (lines: CartLine[], order: OrderDto): OrderItemDto[] =>
     kitchenStationCode: '',
     quantity: l.quantity,
     unitPrice: l.unitPrice,
-    lineTotal: l.unitPrice * l.quantity,
+    modifiers: l.modifiers,
+    modifiersTotal: modifiersTotal(l.modifiers).toNumber(),
+    lineTotal: lineAmount(l).toNumber(),
     specialInstructions: l.note || null,
     status: 'Sent',
     isServiceChargeable: l.serviceChargeable,
@@ -87,6 +90,7 @@ export function useSendKot(orderId: number, onItemsAdded?: (lines: CartLine[]) =
         quantity: l.quantity,
         specialInstructions: l.note || null,
         clientLineId: l.clientLineId,
+        modifierIds: (l.modifiers ?? []).map((m) => m.modifierId),
       }));
       let added = false;
       try {

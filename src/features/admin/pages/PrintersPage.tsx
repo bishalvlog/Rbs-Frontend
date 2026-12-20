@@ -66,7 +66,7 @@ export function Component() {
             cell: (c) => (
               <Button
                 size="icon"
-                variant="ghost"
+                variant="danger-outline"
                 aria-label={t('Delete {{name}}', { name: c.row.original.name })}
                 onClick={(ev) => {
                   ev.stopPropagation();

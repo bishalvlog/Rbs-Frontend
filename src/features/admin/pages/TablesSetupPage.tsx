@@ -63,7 +63,7 @@ export function Component() {
             cell: (c) => (
               <Button
                 size="icon"
-                variant="ghost"
+                variant="danger-outline"
                 aria-label={t('Delete table {{no}}', { no: c.row.original.tableNo })}
                 onClick={(ev) => {
                   ev.stopPropagation();

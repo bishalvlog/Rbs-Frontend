@@ -3,11 +3,13 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { fieldErrors, isProblem } from '@/api/problem';
 import type { CustomerDto } from '@/api/types';
+import { DateField } from '@/shared/components/DateInput';
 import { FormField, FormGrid } from '@/shared/components/FormField';
 import { notify, showProblem } from '@/shared/components/ProblemToast';
 import { Button } from '@/shared/components/ui/button';
 import { Dialog, DialogContent, DialogFooter } from '@/shared/components/ui/dialog';
 import { Input, Textarea } from '@/shared/components/ui/input';
+import { todayIso } from '@/shared/lib/dates';
 import { useSaveCustomer } from '../hooks';
 import { CUSTOMER_LIMITS, customerSchema, type CustomerForm } from '../schemas';
 
@@ -55,7 +57,7 @@ export function CustomerFormDialog({ customer, onClose }: { customer?: CustomerD
               <Input inputMode="numeric" maxLength={9} {...form.register('panNo')} />
             </FormField>
             <FormField label={t('Date of birth')} error={e.dateOfBirth && t(e.dateOfBirth.message!)}>
-              <Input type="date" {...form.register('dateOfBirth')} />
+              <DateField control={form.control} name="dateOfBirth" max={todayIso()} />
             </FormField>
             <FormField label={t('Address')} className="tablet:col-span-2" error={e.address && t(e.address.message!)}>
               <Textarea maxLength={CUSTOMER_LIMITS.address} {...form.register('address')} />

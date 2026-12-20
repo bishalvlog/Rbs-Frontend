@@ -252,7 +252,7 @@ function CropEditor({
           tabIndex={0}
           aria-label={t('Crop area. Drag or use the arrow keys to move the picture; + and − zoom.')}
           className={cn(
-            'relative mx-auto w-full touch-none overflow-hidden rounded-[6px] select-none',
+            'rounded-input relative mx-auto w-full touch-none overflow-hidden select-none',
             'ring-border cursor-grab ring-1 active:cursor-grabbing',
             allowEmpty ? 'checkerboard max-w-80' : 'bg-canvas',
           )}
@@ -335,7 +335,7 @@ function CropEditor({
           {allowEmpty && ` ${t('Zoom out to fit the whole logo; the empty space stays transparent.')}`}
         </p>
         {blurry && (
-          <p className="flex items-center gap-2 text-sm text-amber-800" role="status">
+          <p className="text-warning flex items-center gap-2 text-sm" role="status">
             <AlertTriangle className="size-4 shrink-0" aria-hidden />
             {t('This picture is small for this size and may look blurry.')}
           </p>

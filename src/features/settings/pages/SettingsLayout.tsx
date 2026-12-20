@@ -60,8 +60,8 @@ export function Component() {
                         to={`/settings/${s.id}`}
                         className={({ isActive }) =>
                           cn(
-                            'flex min-h-11 items-center gap-2 rounded-[6px] px-3 text-sm',
-                            isActive ? 'bg-primary-tint text-primary font-medium' : 'text-ink hover:bg-canvas',
+                            'flex min-h-11 items-center gap-2 rounded-[10px] px-3 text-sm',
+                            isActive ? 'bg-dark font-semibold text-white' : 'text-ink hover:bg-surface-muted',
                           )
                         }
                       >

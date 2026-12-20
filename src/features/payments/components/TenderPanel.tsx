@@ -119,7 +119,7 @@ export function TenderPanel({ bill, onSettled }: { bill: BillDto; onSettled: (bi
               aria-checked={method === m}
               onClick={() => setMethod(m)}
               className={cn(
-                'flex min-h-14 flex-col items-center justify-center gap-1 rounded-[6px] border text-sm font-medium',
+                'rounded-input flex min-h-14 flex-col items-center justify-center gap-1 border text-sm font-medium',
                 method === m ? 'border-primary bg-primary text-white' : 'border-border hover:bg-primary-tint bg-white',
               )}
             >
@@ -202,7 +202,7 @@ export function TenderPanel({ bill, onSettled }: { bill: BillDto; onSettled: (bi
               </Button>
             ))}
           </div>
-          <div className="bg-primary-tint flex items-center justify-between rounded-[6px] px-4 py-3">
+          <div className="bg-primary-tint rounded-input flex items-center justify-between px-4 py-3">
             <span className="text-primary font-medium">{t('Change due')}</span>
             <Money value={change ?? 0} className="text-primary text-2xl font-bold" />
           </div>

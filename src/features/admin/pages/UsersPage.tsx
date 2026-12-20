@@ -14,6 +14,7 @@ import { FormField, FormGrid, SwitchField } from '@/shared/components/FormField'
 import { PageHeader } from '@/shared/components/PageHeader';
 import { notify, showProblem } from '@/shared/components/ProblemToast';
 import { Button } from '@/shared/components/ui/button';
+import { Avatar } from '@/shared/components/ui/display';
 import { Input, Select } from '@/shared/components/ui/input';
 import {
   Badge,
@@ -65,7 +66,16 @@ export function Component() {
             accessorKey: 'username',
             cell: (c) => <span className="font-medium">{c.row.original.username}</span>,
           },
-          { header: t('Name'), accessorKey: 'displayName' },
+          {
+            header: t('Name'),
+            accessorKey: 'displayName',
+            cell: (c) => (
+              <span className="flex items-center gap-3">
+                <Avatar name={c.row.original.displayName} className="size-9 text-xs" />
+                <span className="font-semibold">{c.row.original.displayName}</span>
+              </span>
+            ),
+          },
           { header: t('Role'), accessorKey: 'role' },
           { header: t('Email'), accessorKey: 'email' },
           {

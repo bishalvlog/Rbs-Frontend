@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogFooter } from '@/shared/components/ui/dial
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { splitEqually } from '@/shared/lib/billCalc';
 import { cn } from '@/shared/lib/cn';
+import { dec, round2 } from '@/shared/lib/decimal';
 import { formatQty } from '@/shared/lib/money';
 import type { SplitMode } from '../api';
 
@@ -36,7 +37,17 @@ export function SplitBillDialog({
   const lines = order.items.filter(
     (i) => i.status !== 'Void' && i.status !== 'Pending' && i.quantity > i.billedQuantity,
   );
-  const subtotal = lines.reduce((s, i) => s + i.lineTotal, 0);
+  // unitPrice is the base price; add-ons are charged per unit on top (modifiersTotal)
+  const unitOf = (orderItemId: number) => {
+    const l = lines.find((x) => x.orderItemId === orderItemId)!;
+    return dec(l.unitPrice).plus(l.modifiersTotal ?? 0);
+  };
+  // What is left to bill, as BillingService.BuildGroups prices it: the whole line total, or the unbilled quantity at the
+  // unit price (a line partly billed on a split bill that is still live, after another split bill was voided)
+  const subtotal = lines.reduce((s, i) => {
+    const left = i.quantity - i.billedQuantity;
+    return s.plus(left === i.quantity ? dec(i.lineTotal) : round2(unitOf(i.orderItemId).times(left)));
+  }, dec(0));
   const [ways, setWays] = useState(2);
   const [bills, setBills] = useState(2);
   /** assignment[orderItemId] = quantity per bill column */
@@ -92,7 +103,7 @@ export function SplitBillDialog({
             </div>
             <ul className="tablet:grid-cols-5 mt-3 grid grid-cols-2 gap-2">
               {splitEqually(subtotal, ways).map((p, i) => (
-                <li key={i} className="border-border rounded-[6px] border p-2 text-sm">
+                <li key={i} className="border-border rounded-input border p-2 text-sm">
                   {t('Bill {{n}}', { n: i + 1 })}
                   <Money value={p} className="block font-semibold" />
                 </li>
@@ -128,12 +139,7 @@ export function SplitBillDialog({
               {Array.from({ length: bills }, (_, b) => (
                 <div key={b} className="text-muted text-xs font-semibold uppercase">
                   {t('Bill {{n}}', { n: b + 1 })} ·{' '}
-                  <Money
-                    value={groups[b]!.reduce(
-                      (s, g) => s + g.quantity * lines.find((l) => l.orderItemId === g.orderItemId)!.unitPrice,
-                      0,
-                    )}
-                  />
+                  <Money value={groups[b]!.reduce((s, g) => s.plus(unitOf(g.orderItemId).times(g.quantity)), dec(0))} />
                 </div>
               ))}
               {lines.map((l) => (
@@ -143,7 +149,7 @@ export function SplitBillDialog({
                     onClick={() => setSelected(l.orderItemId)}
                     aria-pressed={selected === l.orderItemId}
                     className={cn(
-                      'rounded-[6px] border px-2 py-2 text-left text-sm',
+                      'rounded-input border px-2 py-2 text-left text-sm',
                       selected === l.orderItemId ? 'border-primary bg-primary-tint' : 'border-border',
                     )}
                   >
@@ -155,7 +161,7 @@ export function SplitBillDialog({
                       type="button"
                       onClick={() => moveOne(l.orderItemId, b)}
                       className={cn(
-                        'min-h-11 rounded-[6px] border border-dashed text-sm tabular-nums',
+                        'rounded-input min-h-11 border border-dashed text-sm tabular-nums',
                         assign[l.orderItemId]![b]! > 0
                           ? 'border-primary bg-primary-tint font-semibold'
                           : 'border-border text-muted',

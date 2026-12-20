@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff, LockKeyhole } from 'lucide-react';
+import { Eye, EyeOff, LockKeyhole, UtensilsCrossed } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -77,10 +77,23 @@ export function Component() {
         : (problem.detail ?? problem.title)
     : null;
 
+  const brandMark = logo ? (
+    <img
+      src={logo}
+      alt=""
+      className="rounded-input size-11 bg-white object-contain p-1"
+      onError={() => setMissing((m) => ({ ...m, logo: true }))}
+    />
+  ) : (
+    <span className="bg-accent text-accent-ink rounded-input grid size-11 place-items-center" aria-hidden>
+      <UtensilsCrossed className="size-6" />
+    </span>
+  );
+
   return (
-    <div className="tablet:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] grid min-h-dvh">
-      <aside className="bg-primary tablet:flex relative hidden flex-col justify-between overflow-hidden p-10 text-white">
-        {banner && (
+    <div className="tablet:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] grid min-h-dvh">
+      <aside className="bg-sidebar text-sidebar-ink tablet:flex relative hidden flex-col gap-10 overflow-hidden px-14 py-12">
+        {banner ? (
           <>
             <img
               src={banner}
@@ -88,66 +101,77 @@ export function Component() {
               className="absolute inset-0 size-full object-cover"
               onError={() => setMissing((m) => ({ ...m, banner: true }))}
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/50" aria-hidden />
+            <div className="from-sidebar via-sidebar/70 to-sidebar/40 absolute inset-0 bg-gradient-to-t" aria-hidden />
           </>
-        )}
-        <div className="relative flex items-center gap-3 text-lg font-semibold">
-          {logo ? (
-            <img
-              src={logo}
-              alt=""
-              className="size-12 rounded-[8px] bg-white object-contain p-1 ring-1 ring-white/20"
-              onError={() => setMissing((m) => ({ ...m, logo: true }))}
+        ) : (
+          <svg
+            viewBox="0 0 200 200"
+            fill="none"
+            aria-hidden
+            className="absolute top-10 -right-28 size-[420px] opacity-90"
+          >
+            <circle cx="100" cy="100" r="96" stroke="var(--color-sidebar-line)" strokeWidth="2" />
+            <circle cx="100" cy="100" r="70" stroke="var(--color-sidebar-line)" strokeWidth="2" />
+            <path d="M40 104h120a60 60 0 0 1-120 0Z" fill="var(--color-accent)" />
+            <path
+              d="M78 84c0-8 6-11 6-20M100 84c0-8 6-11 6-20M122 84c0-8 6-11 6-20"
+              stroke="var(--color-accent)"
+              strokeWidth="5"
+              strokeLinecap="round"
             />
-          ) : (
-            <img src="/favicon.svg" alt="" className="size-10 rounded-[8px] ring-1 ring-white/20" />
-          )}
+          </svg>
+        )}
+        <div className="font-display relative flex items-center gap-3 text-2xl font-bold">
+          {brandMark}
           {t('Restaurant Billing System')}
         </div>
-        <div className="relative space-y-4">
-          <h1 className="text-2xl leading-tight font-semibold">{t('Orders, kitchen and billing in one place.')}</h1>
-          <p className="max-w-md text-white/75">
+        <div className="relative mt-auto max-w-lg">
+          <p className="text-accent text-[13px] font-semibold tracking-[0.12em] uppercase">
+            {t('Restaurant billing & POS')}
+          </p>
+          <h1 className="font-display mt-4 text-[44px] leading-[1.05] font-semibold tracking-tight text-white">
+            {t('From first order to final bill, in one place.')}
+          </h1>
+          <p className="text-sidebar-muted mt-5 text-[17px] leading-relaxed">
             {t(
               'Take orders at the table, send KOTs to the kitchen and print IRD-ready invoices with VAT and service charge.',
             )}
           </p>
         </div>
-        <LanguageSwitch dark className="relative self-start" />
+        <div className="relative flex flex-wrap items-center gap-3">
+          {[t('IRD-ready VAT bills'), t('Kitchen display'), t('Nepali and English')].map((f) => (
+            <span key={f} className="rounded-full bg-white/8 px-3.5 py-2 text-[13px]">
+              {f}
+            </span>
+          ))}
+          <LanguageSwitch dark className="ms-auto" />
+        </div>
       </aside>
-      <main className="bg-canvas flex items-center justify-center p-6">
-        <div className="border-border w-full max-w-md rounded-[8px] border bg-white p-8 shadow-sm">
-          <div className="tablet:hidden mb-6 flex items-center justify-between">
-            {logo ? (
-              <img
-                src={logo}
-                alt=""
-                className="size-10 object-contain"
-                onError={() => setMissing((m) => ({ ...m, logo: true }))}
-              />
-            ) : (
-              <img src="/favicon.svg" alt="" className="size-10" />
-            )}
+      <main className="flex items-center justify-center px-6 py-12">
+        <div className="w-full max-w-[400px]">
+          <div className="tablet:hidden mb-8 flex items-center justify-between">
+            {brandMark}
             <LanguageSwitch />
           </div>
-          <h2 className="text-xl font-semibold">{t('Sign in')}</h2>
-          <p className="text-muted mb-6 text-sm">{t('Use your staff account.')}</p>
+          <h2 className="font-display text-[32px] leading-tight font-semibold tracking-tight">{t('Welcome back')}</h2>
+          <p className="text-muted mt-2 mb-6 text-[15px]">{t('Sign in with your staff account or PIN.')}</p>
           {logoutReason === 'expired' && (
-            <p className="mb-4 rounded-[6px] bg-amber-50 p-3 text-sm text-amber-900">
+            <p className="rounded-input bg-warning-tint text-warning mb-4 p-3 text-sm">
               {t('Your session ended. Please sign in again.')}
             </p>
           )}
           <Tabs defaultValue="password">
-            <TabsList>
+            <TabsList variant="segmented" aria-label={t('Sign-in method')}>
               <TabsTrigger value="password">{t('Password')}</TabsTrigger>
-              <TabsTrigger value="pin">{t('Quick PIN switch')}</TabsTrigger>
+              <TabsTrigger value="pin">{t('Staff PIN')}</TabsTrigger>
             </TabsList>
             <TabsContent value="password">
-              <form onSubmit={(e) => void onSubmit(e)} className="space-y-4" noValidate>
+              <form onSubmit={(e) => void onSubmit(e)} className="space-y-4 pt-2" noValidate>
                 <FormField
                   label={t('Username')}
                   error={form.formState.errors.username && t(form.formState.errors.username.message!)}
                 >
-                  <Input autoComplete="username" autoFocus {...form.register('username')} />
+                  <Input autoComplete="username" autoFocus className="h-12" {...form.register('username')} />
                 </FormField>
                 <div className="relative">
                   <FormField
@@ -157,14 +181,14 @@ export function Component() {
                     <Input
                       type={show ? 'text' : 'password'}
                       autoComplete="current-password"
-                      className="pr-12"
+                      className="h-12 pr-12"
                       {...form.register('password')}
                     />
                   </FormField>
                   <button
                     type="button"
                     onClick={() => setShow((s) => !s)}
-                    className="text-muted absolute top-6 right-0 grid size-11 place-items-center"
+                    className="text-muted absolute top-7 right-0.5 grid size-11 place-items-center"
                     aria-label={show ? t('Hide password') : t('Show password')}
                     aria-pressed={show}
                   >
@@ -180,14 +204,14 @@ export function Component() {
                 </label>
                 {errorText && (
                   <p
-                    className="bg-danger-tint text-danger flex items-start gap-2 rounded-[6px] p-3 text-sm"
+                    className="bg-danger-tint text-danger rounded-input flex items-start gap-2 p-3 text-sm"
                     role="alert"
                   >
                     <LockKeyhole className="mt-0.5 size-4 shrink-0" aria-hidden />
                     {errorText}
                   </p>
                 )}
-                <Button type="submit" size="lg" className="w-full" loading={login.isPending}>
+                <Button type="submit" size="xl" className="w-full" loading={login.isPending}>
                   {t('Sign in')}
                 </Button>
                 <p className="text-muted text-center text-xs">

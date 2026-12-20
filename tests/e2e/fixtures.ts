@@ -36,16 +36,29 @@ export { expect };
 export async function openTableOrder(page: Page): Promise<number> {
   await page.goto('/tables');
   const available = page.getByRole('button', { name: /^Table \w+, Available$/ });
-  const tabs = page.getByRole('tab');
-  await expect(tabs.first()).toBeVisible();
+  // area pills show only when the outlet has more than one area
+  const tabs = page.getByRole('group', { name: 'Area' }).getByRole('button');
+  await expect(page.getByRole('heading', { name: 'Floor plan' })).toBeVisible();
   for (let i = 0; i < (await tabs.count()); i++) {
     await tabs.nth(i).click();
-    if (await available.first().isVisible().catch(() => false)) break;
+    if (
+      await available
+        .first()
+        .isVisible()
+        .catch(() => false)
+    )
+      break;
   }
-  if (!(await available.first().isVisible().catch(() => false))) {
+  if (
+    !(await available
+      .first()
+      .isVisible()
+      .catch(() => false))
+  ) {
     // Every table is busy from earlier runs: free one that is waiting for cleaning.
     const cleaning = page.getByRole('button', { name: /^Table \w+, Cleaning$/ }).first();
-    for (let i = 0; i < (await tabs.count()) && !(await cleaning.isVisible().catch(() => false)); i++) await tabs.nth(i).click();
+    for (let i = 0; i < (await tabs.count()) && !(await cleaning.isVisible().catch(() => false)); i++)
+      await tabs.nth(i).click();
     await cleaning.click();
     await page.getByRole('button', { name: 'Mark cleaned' }).click();
     await expect(page.getByRole('dialog')).toBeHidden();
@@ -66,7 +79,7 @@ export async function placeDineInOrder(page: Page): Promise<string> {
   await page.getByRole('button', { name: /^Drinks/ }).click();
   await page.getByRole('button', { name: /^Coke #503/ }).click();
   // 560 + 120; 10% service charge on momo only = 56; VAT 13% on 736 = 95.68; rounded to the rupee.
-  await expect(page.getByText('Estimated total').locator('..')).toContainText('Rs 832.00');
+  await expect(page.getByText('Estimated total').locator('..')).toContainText('Rs. 832.00');
   await page.getByRole('button', { name: 'Send KOT' }).click();
   await expect(page.getByText('KOT sent')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Sent to kitchen' })).toContainText('Chicken Momo');
@@ -87,14 +100,20 @@ export async function ensureShift(page: Page) {
   }
 }
 
-/** Cashier: generates one bill for the order and lands on the bill page with Rs 832.00 due. */
+/** Cashier: generates one bill for the order and lands on the bill page with Rs. 832.00 due. */
 export async function generateBill(page: Page, orderNo: string) {
   await page.goto('/billing');
   await page.getByRole('option', { name: new RegExp(orderNo) }).click();
-  await page.getByRole('button', { name: /Generate bill/ }).first().click();
-  await page.getByRole('dialog').getByRole('button', { name: /Generate bill/ }).click();
+  await page
+    .getByRole('button', { name: /Generate bill/ })
+    .first()
+    .click();
+  await page
+    .getByRole('dialog')
+    .getByRole('button', { name: /Generate bill/ })
+    .click();
   await page.waitForURL(/\/billing\/\d+$/);
-  await expect(page.getByText('Balance due').locator('..')).toContainText('Rs 832.00');
+  await expect(page.getByText('Balance due').locator('..')).toContainText('Rs. 832.00');
 }
 
 /** Cashier: rings up a takeaway (no table needed), sends the KOT and generates its bill. */

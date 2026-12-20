@@ -21,7 +21,12 @@ export function OpenTableDialog({ table, onClose }: { table: TableDto; onClose: 
 
   const submit = async () => {
     try {
-      const order = await open.mutateAsync({ tableId: table.tableId, guestCount: guests, reservationId: useReservation ? reservation?.reservationId : null, clientId: newId() });
+      const order = await open.mutateAsync({
+        tableId: table.tableId,
+        guestCount: guests,
+        reservationId: useReservation ? reservation?.reservationId : null,
+        clientId: newId(),
+      });
       navigate(`/orders/${order.orderId}`);
     } catch (e) {
       showProblem(e);
@@ -30,21 +35,47 @@ export function OpenTableDialog({ table, onClose }: { table: TableDto; onClose: 
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent size="sm" sheet title={t('Seat guests at {{no}}', { no: table.tableNo })} description={t('{{n}} seats', { n: table.capacity })}>
+      <DialogContent
+        size="sm"
+        sheet
+        title={t('Seat guests at {{no}}', { no: table.tableNo })}
+        description={t('{{n}} seats', { n: table.capacity })}
+      >
         <div className="flex flex-col items-center gap-4 py-2">
-          <span className="text-sm text-muted">{t('Guests')}</span>
-          <QuantityStepper value={guests} onChange={setGuests} min={1} max={100} label={t('Guests')} className="scale-125" />
-          {guests > table.capacity && <p className="text-sm text-amber-700">{t('More guests than seats. Consider merging tables.')}</p>}
+          <span className="text-muted text-sm">{t('Guests')}</span>
+          <QuantityStepper
+            value={guests}
+            onChange={setGuests}
+            min={1}
+            max={100}
+            label={t('Guests')}
+            className="scale-125"
+          />
+          {guests > table.capacity && (
+            <p className="text-warning text-sm">{t('More guests than seats. Consider merging tables.')}</p>
+          )}
           {reservation && (
-            <label className="flex items-center gap-2 rounded-[6px] bg-primary-tint p-3 text-sm text-primary">
-              <input type="checkbox" checked={useReservation} onChange={(e) => setUseReservation(e.target.checked)} className="size-5" />
-              {t('Seat the {{time}} booking for {{name}}', { time: localTime(reservation.reservedFor), name: reservation.customerName })}
+            <label className="rounded-input bg-primary-tint text-primary-ink flex items-center gap-2 p-3 text-sm">
+              <input
+                type="checkbox"
+                checked={useReservation}
+                onChange={(e) => setUseReservation(e.target.checked)}
+                className="size-5"
+              />
+              {t('Seat the {{time}} booking for {{name}}', {
+                time: localTime(reservation.reservedFor),
+                name: reservation.customerName,
+              })}
             </label>
           )}
         </div>
         <DialogFooter>
-          <Button variant="secondary" onClick={onClose}>{t('Cancel')}</Button>
-          <Button size="lg" loading={open.isPending} onClick={() => void submit()}>{t('Open order')}</Button>
+          <Button variant="secondary" onClick={onClose}>
+            {t('Cancel')}
+          </Button>
+          <Button size="lg" loading={open.isPending} onClick={() => void submit()}>
+            {t('Open order')}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

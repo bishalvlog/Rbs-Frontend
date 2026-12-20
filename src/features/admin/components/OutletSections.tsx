@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ImagePlus, Plus, Trash2 } from 'lucide-react';
+import { CalendarDays, ImagePlus, Plus, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { qk } from '@/api/queryKeys';
 import type { KitchenStationDto, OutletSettingsDto } from '@/api/types';
@@ -13,6 +13,7 @@ import { notify, showProblem } from '@/shared/components/ProblemToast';
 import { Button } from '@/shared/components/ui/button';
 import { Input, Textarea } from '@/shared/components/ui/input';
 import { Card, CardHeader } from '@/shared/components/ui/misc';
+import { cn } from '@/shared/lib/cn';
 import { applyServerErrors } from '@/shared/lib/formErrors';
 import {
   apiAssetUrl,
@@ -49,6 +50,7 @@ export function SettingsEditor({ settings }: { settings: OutletSettingsDto }) {
       panVatNo: settings.panVatNo ?? '',
       receiptHeader: settings.receiptHeader ?? '',
       receiptFooter: settings.receiptFooter ?? '',
+      calendarSystem: settings.calendarSystem ?? 'BS',
     },
   });
   const e = form.formState.errors;
@@ -111,6 +113,49 @@ export function SettingsEditor({ settings }: { settings: OutletSettingsDto }) {
           {num('loyaltyPointsPer100', t('Loyalty points per Rs 100'), undefined, '0.01')}
           {num('loyaltyPointValue', t('Value of one point (Rs)'), undefined, '0.01')}
         </FormGrid>
+      </Card>
+      <Card className="p-4">
+        <CardHeader title={t('Calendar')} />
+        <div className="space-y-1">
+          <p className="text-ink text-sm font-medium">{t('Show and enter dates in')}</p>
+          <Controller
+            control={form.control}
+            name="calendarSystem"
+            render={({ field }) => (
+              // Same look as the English / नेपाली language switch.
+              <div
+                className="bg-canvas rounded-input inline-flex items-center gap-1 p-1"
+                role="group"
+                aria-label={t('Show and enter dates in')}
+              >
+                <CalendarDays className="text-muted mx-1 size-4" aria-hidden />
+                {(
+                  [
+                    ['BS', t('Bikram Sambat (BS)')],
+                    ['AD', t('Gregorian (AD)')],
+                  ] as const
+                ).map(([code, title]) => (
+                  <button
+                    key={code}
+                    type="button"
+                    title={title}
+                    onClick={() => field.onChange(code)}
+                    aria-pressed={field.value === code}
+                    className={cn(
+                      'h-9 rounded-[4px] px-3 text-sm',
+                      field.value === code ? 'text-primary bg-white font-semibold shadow-sm' : 'text-muted',
+                    )}
+                  >
+                    {code}
+                  </button>
+                ))}
+              </div>
+            )}
+          />
+          <p className="text-muted text-xs">
+            {t('Applies to every date field on every till of this outlet. Bills always print both BS and AD.')}
+          </p>
+        </div>
       </Card>
       <Card className="p-4">
         <CardHeader title={t('Kitchen and reservations')} />
@@ -217,7 +262,7 @@ function ImageSlot({
     <div className="space-y-2">
       <div className="text-sm font-medium">{label}</div>
       <div
-        className={`border-border bg-canvas grid place-items-center overflow-hidden rounded-[8px] border border-dashed ${kind === 'logo' ? 'aspect-square max-w-40' : 'aspect-[8/3]'}`}
+        className={`border-border bg-canvas rounded-card grid place-items-center overflow-hidden border border-dashed ${kind === 'logo' ? 'aspect-square max-w-40' : 'aspect-[8/3]'}`}
       >
         {src ? (
           <img

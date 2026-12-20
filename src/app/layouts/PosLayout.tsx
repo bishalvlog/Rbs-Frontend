@@ -1,4 +1,4 @@
-import { ArrowLeft, Menu, UtensilsCrossed } from 'lucide-react';
+import { ArrowLeft, Menu } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, Outlet, useLocation, useNavigation } from 'react-router';
@@ -9,6 +9,7 @@ import { cn } from '@/shared/lib/cn';
 import { useAuthStore } from '@/stores/authStore';
 import { navLabel, useNav } from '../navigation';
 import { useTablesHub } from '../useTablesHub';
+import { SidebarBrand, SidebarUser } from './SidebarParts';
 import { SideNav } from './SideNav';
 import { TopBar } from './TopBar';
 import { useGlobalHotkeys } from './useGlobalHotkeys';
@@ -51,7 +52,7 @@ export function PosLayout() {
         }
       />
       {navigation.state === 'loading' && (
-        <div className="bg-primary h-0.5 animate-pulse" role="progressbar" aria-label={t('Loading')} />
+        <div className="bg-accent h-0.5 animate-pulse" role="progressbar" aria-label={t('Loading')} />
       )}
       <main id="main" className="scroll-area pos:p-4 relative min-h-0 flex-1 overflow-y-auto p-3">
         <Outlet />
@@ -59,7 +60,7 @@ export function PosLayout() {
       {tabs.length + (more ? 1 : 0) > 1 && (
         <nav
           aria-label={t('POS')}
-          className="border-border flex shrink-0 border-t bg-white pb-[env(safe-area-inset-bottom)]"
+          className="bg-sidebar text-sidebar-ink flex shrink-0 gap-1 px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
         >
           {tabs.map((item) => (
             <NavLink
@@ -67,8 +68,8 @@ export function PosLayout() {
               to={item.to}
               className={({ isActive }) =>
                 cn(
-                  'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs',
-                  isActive ? 'text-primary font-semibold' : 'text-muted',
+                  'rounded-input flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs',
+                  isActive ? 'bg-accent text-accent-ink font-semibold' : 'text-sidebar-ink hover:bg-white/10',
                 )
               }
             >
@@ -82,7 +83,7 @@ export function PosLayout() {
               onClick={() => setDrawer(true)}
               aria-haspopup="dialog"
               aria-expanded={drawer}
-              className="text-muted flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs"
+              className="text-sidebar-ink rounded-input flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs hover:bg-white/10"
             >
               <Menu className="size-5" aria-hidden />
               {t('More')}
@@ -104,12 +105,10 @@ export function PosLayout() {
             aria-label={t('Close navigation')}
             onClick={() => setDrawer(false)}
           />
-          <aside className="bg-primary relative flex h-full w-72 flex-col text-white">
-            <div className="flex h-14 items-center gap-2 px-4 font-semibold">
-              <UtensilsCrossed className="size-5" aria-hidden />
-              {t('Restaurant Billing')}
-            </div>
+          <aside className="bg-sidebar text-sidebar-ink relative flex h-full w-72 flex-col px-3 pt-6 pb-4">
+            <SidebarBrand />
             <SideNav collapsed={false} onNavigate={() => setDrawer(false)} />
+            <SidebarUser />
           </aside>
         </div>
       )}

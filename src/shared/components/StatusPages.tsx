@@ -10,14 +10,22 @@ import { Skeleton } from './ui/misc';
 function Centered({ icon, title, children }: { icon: ReactNode; title: ReactNode; children?: ReactNode }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center" role="status">
-      <div className="grid size-12 place-items-center rounded-full bg-primary-tint text-primary">{icon}</div>
+      <div className="bg-primary-tint text-primary-ink grid size-12 place-items-center rounded-full">{icon}</div>
       <h2 className="text-lg font-semibold">{title}</h2>
-      {children && <div className="max-w-md text-sm text-muted">{children}</div>}
+      {children && <div className="text-muted max-w-md text-sm">{children}</div>}
     </div>
   );
 }
 
-export function EmptyState({ title, children, action }: { title: ReactNode; children?: ReactNode; action?: ReactNode }) {
+export function EmptyState({
+  title,
+  children,
+  action,
+}: {
+  title: ReactNode;
+  children?: ReactNode;
+  action?: ReactNode;
+}) {
   return (
     <Centered icon={<Inbox className="size-6" />} title={title}>
       {children}
@@ -32,7 +40,11 @@ export function ErrorState({ problem: error, onRetry }: { problem?: unknown; onR
   return (
     <Centered icon={<AlertTriangle className="size-6" />} title={problem?.title ?? t('Something went wrong')}>
       {problem?.detail && <p>{problem.detail}</p>}
-      {problem?.correlationId && <p className="mt-1 text-xs">{t('Support reference')}: {problem.correlationId}</p>}
+      {problem?.correlationId && (
+        <p className="mt-1 text-xs">
+          {t('Support reference')}: {problem.correlationId}
+        </p>
+      )}
       {onRetry && (
         <Button variant="secondary" className="mt-4" onClick={onRetry}>
           {t('Try again')}

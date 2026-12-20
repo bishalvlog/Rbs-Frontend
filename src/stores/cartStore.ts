@@ -2,18 +2,40 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { newId } from '@/shared/lib/ids';
 
+/** An add-on chosen for a cart line; `price` is per unit of the line. */
+export interface CartModifier {
+  modifierId: number;
+  name: string;
+  price: number;
+}
+
 /** A line typed on the POS but not yet sent to the server. */
 export interface CartLine {
   clientLineId: string;
   menuItemId: number;
   code: string;
   name: string;
+  /** Base item price, without add-ons. */
   unitPrice: number;
   quantity: number;
   note: string;
+  /** Chosen add-ons; the same item with a different set is a separate line. */
+  modifiers: CartModifier[];
   serviceChargeable: boolean;
   vatable: boolean;
 }
+
+/** Identity of a modifier set regardless of the order it was picked in. */
+export const modifierKey = (mods: readonly Pick<CartModifier, 'modifierId'>[] | undefined) =>
+  (mods ?? [])
+    .map((m) => m.modifierId)
+    .sort((a, b) => a - b)
+    .join(',');
+
+export type NewCartLine = Omit<CartLine, 'clientLineId' | 'quantity' | 'note' | 'modifiers'> & {
+  note?: string;
+  modifiers?: CartModifier[];
+};
 
 export interface Cart {
   userId: number;
@@ -27,14 +49,12 @@ export const cartKey = (userId: number, orderId: number) => `${userId}:${orderId
 
 interface CartState {
   carts: Record<string, Cart>;
-  add: (
-    userId: number,
-    orderId: number,
-    item: Omit<CartLine, 'clientLineId' | 'quantity' | 'note'>,
-    quantity?: number,
-  ) => void;
+  /** Adds a line, or adds to the quantity of a line with the same item, add-ons and note. */
+  add: (userId: number, orderId: number, item: NewCartLine, quantity?: number) => void;
   setQuantity: (userId: number, orderId: number, clientLineId: string, quantity: number) => void;
   setNote: (userId: number, orderId: number, clientLineId: string, note: string) => void;
+  /** Changes a line's add-ons and note (editing a line not yet sent). */
+  customise: (userId: number, orderId: number, clientLineId: string, modifiers: CartModifier[], note: string) => void;
   remove: (userId: number, orderId: number, clientLineId: string) => void;
   /** Removes the given lines (those just sent), keeping any line added meanwhile. */
   removeLines: (userId: number, orderId: number, clientLineIds: string[]) => void;
@@ -64,11 +84,14 @@ export const useCartStore = create<CartState>()(
         });
       return {
         carts: {},
-        add: (userId, orderId, item, quantity = 1) =>
+        add: (userId, orderId, { note = '', modifiers = [], ...item }, quantity = 1) =>
           update(userId, orderId, (lines) => {
-            const same = lines.find((l) => l.menuItemId === item.menuItemId && l.note === '');
+            const key = modifierKey(modifiers);
+            const same = lines.find(
+              (l) => l.menuItemId === item.menuItemId && l.note === note && modifierKey(l.modifiers) === key,
+            );
             if (same) return lines.map((l) => (l === same ? { ...l, quantity: capQty(l.quantity + quantity) } : l));
-            return [...lines, { ...item, clientLineId: newId(), quantity: capQty(quantity), note: '' }];
+            return [...lines, { ...item, clientLineId: newId(), quantity: capQty(quantity), note, modifiers }];
           }),
         setQuantity: (userId, orderId, id, quantity) =>
           update(userId, orderId, (lines) =>
@@ -78,6 +101,8 @@ export const useCartStore = create<CartState>()(
           ),
         setNote: (userId, orderId, id, note) =>
           update(userId, orderId, (lines) => lines.map((l) => (l.clientLineId === id ? { ...l, note } : l))),
+        customise: (userId, orderId, id, modifiers, note) =>
+          update(userId, orderId, (lines) => lines.map((l) => (l.clientLineId === id ? { ...l, modifiers, note } : l))),
         remove: (userId, orderId, id) => update(userId, orderId, (lines) => lines.filter((l) => l.clientLineId !== id)),
         removeLines: (userId, orderId, ids) =>
           update(userId, orderId, (lines) => lines.filter((l) => !ids.includes(l.clientLineId))),
@@ -86,6 +111,17 @@ export const useCartStore = create<CartState>()(
           Object.values(get().carts).filter((c) => c.orderId === orderId && c.userId !== userId),
       };
     },
-    { name: 'rbs-cart' },
+    {
+      name: 'rbs-cart',
+      version: 1,
+      // v0 lines had no add-ons
+      migrate: (state, version) => {
+        const s = state as { carts?: Record<string, Cart> };
+        if (version < 1 && s.carts)
+          for (const cart of Object.values(s.carts))
+            cart.lines = cart.lines.map((l) => ({ ...l, modifiers: l.modifiers ?? [] }));
+        return s as CartState;
+      },
+    },
   ),
 );

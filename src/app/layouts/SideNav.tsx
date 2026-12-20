@@ -6,7 +6,7 @@ import { NAV_SECTIONS } from '@/features/settings';
 import { isNavActive, navLabel, useNav } from '../navigation';
 
 /**
- * The full navigation for the user's permissions in the saved layout's order, names and sections (navy sidebar, the
+ * The full navigation for the user's permissions in the saved layout's order, names and sections (dark sidebar, the
  * phone drawer and the POS "More" drawer).
  */
 export function SideNav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
@@ -14,14 +14,16 @@ export function SideNav({ collapsed, onNavigate }: { collapsed: boolean; onNavig
   const { pathname } = useLocation();
   const items = useNav();
   return (
-    <nav aria-label={t('Main')} className="scrollbar-dark min-h-0 flex-1 overflow-y-auto p-2">
+    <nav aria-label={t('Main')} className="scrollbar-dark min-h-0 flex-1 overflow-y-auto">
       {NAV_SECTIONS.map((section) => {
         const list = items.filter((i) => i.section === section);
         if (!list.length) return null;
         return (
           <div key={section} className="mb-3">
             {!collapsed && (
-              <div className="px-3 pb-1 text-xs font-semibold tracking-wide text-white/60 uppercase">{t(section)}</div>
+              <div className="text-sidebar-muted px-3 pb-1 text-xs font-semibold tracking-wide uppercase">
+                {t(section)}
+              </div>
             )}
             <ul className="space-y-0.5">
               {list.map((item) => {
@@ -34,8 +36,8 @@ export function SideNav({ collapsed, onNavigate }: { collapsed: boolean; onNavig
                     onClick={onNavigate}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
-                      'flex min-h-11 items-center gap-3 rounded-[6px] px-3 text-sm text-white/85 hover:bg-white/10',
-                      active && 'text-primary bg-white font-medium hover:bg-white',
+                      'text-sidebar-ink flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-sm hover:bg-white/6',
+                      active && 'bg-accent text-accent-ink hover:bg-accent font-semibold',
                       collapsed && 'justify-center px-0',
                     )}
                   >
