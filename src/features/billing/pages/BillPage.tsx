@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Mail, MessageSquare, Percent, Printer, UserRound } from 'lucide-react';
+import { ArrowLeft, Percent, Printer, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
@@ -15,6 +15,7 @@ import { ErrorState, LoadingState } from '@/shared/components/StatusPages';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { Button } from '@/shared/components/ui/button';
 import { Card, CardHeader } from '@/shared/components/ui/misc';
+import { PAYMENT_LABELS } from '@/shared/constants/enums';
 import { Perm } from '@/shared/constants/permissions';
 import { useHotkeys } from '@/shared/hooks';
 import { cn } from '@/shared/lib/cn';
@@ -24,10 +25,9 @@ import { billingApi } from '../api';
 import { BillSummary } from '../components/BillSummary';
 import { CustomerDialog } from '../components/CustomerDialog';
 import { DiscountDialog } from '../components/DiscountDialog';
-import { SendDialog } from '../components/SendDialog';
 import { useBill, usePrintBill, useVoidBill } from '../hooks';
 
-type Panel = 'discount' | 'customer' | 'void' | 'refund' | 'email' | 'sms' | null;
+type Panel = 'discount' | 'customer' | 'void' | 'refund' | null;
 
 /** Bill detail: lines, API totals, discount, customer and PAN, tender, print (FR-BIL, FR-PAY). */
 export function Component() {
@@ -73,7 +73,7 @@ export function Component() {
           </h1>
           <p className="text-muted text-sm">
             #{b.orderNo}
-            {b.tableNo && ` · ${t('Table {{no}}', { no: b.tableNo })}`} · {b.cashierName} · {b.billDateBs} BS ·{' '}
+            {b.tableNo && ` Â· ${t('Table {{no}}', { no: b.tableNo })}`} Â· {b.cashierName} Â· {b.billDateBs} BS Â·{' '}
             {localTime(b.billDate)}
           </p>
         </div>
@@ -93,7 +93,7 @@ export function Component() {
                   : 'border-border bg-white',
               )}
             >
-              {t('Bill {{n}}', { n: i + 1 })} · <Money value={s.grandTotal} /> · {t(s.status)}
+              {t('Bill {{n}}', { n: i + 1 })} Â· <Money value={s.grandTotal} /> Â· {t(s.status)}
             </Link>
           ))}
         </nav>
@@ -165,14 +165,14 @@ export function Component() {
               {b.customerName ? (
                 <p className="font-medium">
                   {b.customerName}{' '}
-                  <span className="text-muted">· {t('{{n}} points', { n: b.customerLoyaltyPoints })}</span>
+                  <span className="text-muted">Â· {t('{{n}} points', { n: b.customerLoyaltyPoints })}</span>
                 </p>
               ) : (
                 <p className="text-muted">{t('Walk-in customer')}</p>
               )}
               {(b.buyerName || b.buyerPan) && (
                 <p className="text-muted">
-                  {t('Buyer')}: {b.buyerName} {b.buyerPan && `· PAN ${b.buyerPan}`}
+                  {t('Buyer')}: {b.buyerName} {b.buyerPan && `Â· PAN ${b.buyerPan}`}
                 </p>
               )}
             </div>
@@ -184,12 +184,12 @@ export function Component() {
                 {payments.map((p) => (
                   <li key={p.paymentId} className="flex justify-between gap-2 px-4 py-2">
                     <span>
-                      {t(p.method === 'Advance' ? 'Deposit' : p.method)}
-                      {p.referenceNo && ` · ${p.referenceNo}`}
-                      {p.changeAmount ? ` · ${t('change')} ` : ''}
+                      {t(PAYMENT_LABELS[p.method])}
+                      {p.referenceNo && ` Â· ${p.referenceNo}`}
+                      {p.changeAmount ? ` Â· ${t('change')} ` : ''}
                       {p.changeAmount ? <Money value={p.changeAmount} /> : null}
                       <span className="text-muted block text-xs">
-                        {p.receivedBy} · {localTime(p.paidAt)}
+                        {p.receivedBy} Â· {localTime(p.paidAt)}
                       </span>
                     </span>
                     <Money value={p.amount} className={p.amount < 0 ? 'text-danger' : ''} />
@@ -205,7 +205,7 @@ export function Component() {
                 {b.creditNotes.map((c) => (
                   <li key={c.creditNoteId} className="flex justify-between px-4 py-2">
                     <span>
-                      {c.creditNoteNo} · {c.reason}
+                      {c.creditNoteNo} Â· {c.reason}
                       <span className="text-muted block text-xs">
                         <DualDate value={c.creditDate} />
                       </span>
@@ -237,15 +237,7 @@ export function Component() {
               </Can>
               <Button variant="secondary" loading={print.isPending} onClick={doPrint}>
                 <Printer />
-                {b.printCount > 0 ? t('Reprint') : t('Print')} · F9
-              </Button>
-              <Button variant="secondary" onClick={() => setPanel('email')}>
-                <Mail />
-                {t('Email')}
-              </Button>
-              <Button variant="secondary" onClick={() => setPanel('sms')}>
-                <MessageSquare />
-                {t('SMS')}
+                {b.printCount > 0 ? t('Reprint') : t('Print')} Â· F9
               </Button>
               {b.canVoid && b.status !== 'Void' && (
                 <Button variant="danger-outline" onClick={() => setPanel('void')}>
@@ -284,9 +276,6 @@ export function Component() {
       {panel === 'discount' && <DiscountDialog bill={b} onClose={() => setPanel(null)} />}
       {panel === 'customer' && <CustomerDialog bill={b} onClose={() => setPanel(null)} />}
       {panel === 'refund' && <RefundDialog bill={b} onClose={() => setPanel(null)} />}
-      {(panel === 'email' || panel === 'sms') && (
-        <SendDialog billId={b.billId} channel={panel} onClose={() => setPanel(null)} />
-      )}
       <ConfirmDialog
         open={panel === 'void'}
         onOpenChange={(o) => !o && setPanel(null)}

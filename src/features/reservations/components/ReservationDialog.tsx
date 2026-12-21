@@ -9,7 +9,8 @@ import { Button } from '@/shared/components/ui/button';
 import { Dialog, DialogContent, DialogFooter } from '@/shared/components/ui/dialog';
 import { DateInput } from '@/shared/components/DateInput';
 import { Input, Label, Select, Textarea } from '@/shared/components/ui/input';
-import { NEEDS_REFERENCE } from '@/shared/constants/enums';
+import { NEEDS_REFERENCE, PAYMENT_LABELS } from '@/shared/constants/enums';
+import { usePaymentMethods } from '@/shared/hooks/usePaymentMethods';
 import { localIsoDate, localTime } from '@/shared/lib/dates';
 import { useSaveReservation } from '../hooks';
 import { checkReservation, RESERVATION_LIMITS } from '../schemas';
@@ -48,7 +49,10 @@ export function ReservationDialog({
   const [party, setParty] = useState(reservation?.partySize ?? 2);
   const [notes, setNotes] = useState(reservation?.notes ?? '');
   const [deposit, setDeposit] = useState(String(reservation?.advanceAmount ?? 0));
-  const [method, setMethod] = useState<PaymentMethod>('Cash');
+  const { methods: paymentMethods } = usePaymentMethods();
+  const [picked, setMethod] = useState<PaymentMethod>('Cash');
+  // the outlet may have switched Cash off: fall back to the first method it takes
+  const method = paymentMethods.includes(picked) ? picked : paymentMethods[0]!;
   const [reference, setReference] = useState('');
   const [clash, setClash] = useState<string | null>(null);
   const depositNum = Number(deposit) || 0;
@@ -132,7 +136,7 @@ export function ReservationDialog({
                 <option value="">{t('Assign later')}</option>
                 {tables.map((x) => (
                   <option key={x.tableId} value={x.tableId}>
-                    {x.tableNo} · {x.area} ({x.capacity})
+                    {x.tableNo} Ãƒâ€šÃ‚Â· {x.area} ({x.capacity})
                   </option>
                 ))}
               </Select>
@@ -170,9 +174,9 @@ export function ReservationDialog({
                 <div className="space-y-1">
                   <Label htmlFor="res-method">{t('Paid by')}</Label>
                   <Select id="res-method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
-                    {(['Cash', 'Card', 'ESewa', 'Khalti', 'FonepayQr'] as PaymentMethod[]).map((m) => (
+                    {paymentMethods.map((m) => (
                       <option key={m} value={m}>
-                        {t(m)}
+                        {t(PAYMENT_LABELS[m])}
                       </option>
                     ))}
                   </Select>

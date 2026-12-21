@@ -6,7 +6,8 @@ import { notify, showProblem } from '@/shared/components/ProblemToast';
 import { Button } from '@/shared/components/ui/button';
 import { Dialog, DialogContent, DialogFooter } from '@/shared/components/ui/dialog';
 import { Input, Label, Select, Textarea } from '@/shared/components/ui/input';
-import { NEEDS_REFERENCE, PAYMENT_METHODS } from '@/shared/constants/enums';
+import { NEEDS_REFERENCE, PAYMENT_LABELS } from '@/shared/constants/enums';
+import { usePaymentMethods } from '@/shared/hooks/usePaymentMethods';
 import { useSingleFlight } from '@/shared/hooks';
 import { useRefund } from '../hooks';
 import { PAYMENT_LIMITS, refundSchema } from '../schemas';
@@ -17,6 +18,7 @@ export function RefundDialog({ bill, onClose }: { bill: BillDto; onClose: () => 
   const refund = useRefund(bill.billId);
   const [amount, setAmount] = useState(String(bill.refundableAmount));
   const [reason, setReason] = useState('');
+  const { methods: paymentMethods } = usePaymentMethods();
   const [method, setMethod] = useState<PaymentMethod | ''>('');
   const [reference, setReference] = useState('');
   // the reason error shows once the cashier has typed or left the field, not on an empty new dialog
@@ -83,9 +85,9 @@ export function RefundDialog({ bill, onClose }: { bill: BillDto; onClose: () => 
               aria-describedby={errors.method ? 'refund-method-err' : undefined}
             >
               <option value="">{t('Same as the main payment')}</option>
-              {PAYMENT_METHODS.map((m) => (
+              {paymentMethods.map((m) => (
                 <option key={m} value={m}>
-                  {t(m)}
+                  {t(PAYMENT_LABELS[m])}
                 </option>
               ))}
             </Select>

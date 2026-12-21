@@ -1,8 +1,11 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import type { OutletSettingsDto } from '@/api/types';
 import { renderWithProviders } from '@/test/render';
-import { SettingsEditor } from './OutletSections';
+import { apiUrl, server } from '@/test/server';
+import { PaymentSettings, SettingsEditor } from './OutletSections';
 
 const settings = {
   outletId: 1,
@@ -42,5 +45,28 @@ describe('Settings > General', () => {
     const { calendarSystem: _omit, ...old } = settings;
     renderWithProviders(<SettingsEditor settings={old as OutletSettingsDto} />);
     expect(screen.getByRole('button', { name: 'BS' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('switches payment methods on and off, but never the last one', async () => {
+    const sent: unknown[] = [];
+    server.use(
+      http.put(apiUrl('/settings/payment-methods'), async ({ request }) => {
+        sent.push(await request.json());
+        return HttpResponse.json({ ...settings, paymentMethods: ['Cash'] });
+      }),
+    );
+    const user = userEvent.setup();
+    const { rerender } = renderWithProviders(
+      <PaymentSettings settings={{ ...settings, paymentMethods: ['Cash', 'FonepayQr'] }} />,
+    );
+    const qr = screen.getByRole('switch', { name: 'QR' });
+    expect(qr).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Upload' })).toBeInTheDocument();
+    await user.click(qr);
+    await waitFor(() => expect(sent).toEqual([{ methods: ['Cash'] }]));
+
+    rerender(<PaymentSettings settings={{ ...settings, paymentMethods: ['Cash'] }} />);
+    await user.click(screen.getByRole('switch', { name: 'Cash' }));
+    expect(sent).toHaveLength(1); // the last method stays on
   });
 });

@@ -87,7 +87,12 @@ export type DashboardSummaryDto = Schemas['DashboardSummaryDto'];
 /** Calendar the outlet shows and takes dates in (Settings > General). Stored dates are always AD. */
 export type CalendarSystemCode = 'BS' | 'AD';
 // calendarSystem is newer than the generated schema; optional so an older API build still works.
-export type OutletSettingsDto = Schemas['OutletSettingsDto'] & { calendarSystem?: CalendarSystemCode };
+// paymentMethods and paymentQrUrl likewise (Settings > General > Payment methods).
+export type OutletSettingsDto = Schemas['OutletSettingsDto'] & {
+  calendarSystem?: CalendarSystemCode;
+  paymentMethods?: PaymentMethod[];
+  paymentQrUrl?: string | null;
+};
 export type KitchenStationDto = Schemas['KitchenStationDto'];
 export type PrinterDto = Schemas['PrinterDto'];
 export type TaxDto = Schemas['TaxDto'];

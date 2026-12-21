@@ -1,10 +1,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CalendarDays, ImagePlus, Plus, Trash2 } from 'lucide-react';
+import { Banknote, CalendarDays, ImagePlus, Plus, QrCode, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { qk } from '@/api/queryKeys';
-import type { KitchenStationDto, OutletSettingsDto } from '@/api/types';
+import type { KitchenStationDto, OutletSettingsDto, PaymentMethod } from '@/api/types';
 import { DataTable } from '@/shared/components/DataTable';
 import { FormDialog } from '@/shared/components/FormDialog';
 import { FormField, FormGrid, SwitchField } from '@/shared/components/FormField';
@@ -12,7 +12,8 @@ import { ImageCropDialog } from '@/shared/components/ImageCropDialog';
 import { notify, showProblem } from '@/shared/components/ProblemToast';
 import { Button } from '@/shared/components/ui/button';
 import { Input, Textarea } from '@/shared/components/ui/input';
-import { Card, CardHeader } from '@/shared/components/ui/misc';
+import { Card, CardHeader, Switch } from '@/shared/components/ui/misc';
+import { DEFAULT_PAYMENT_METHODS, PAYMENT_LABELS, SELECTABLE_PAYMENT_METHODS } from '@/shared/constants/enums';
 import { cn } from '@/shared/lib/cn';
 import { applyServerErrors } from '@/shared/lib/formErrors';
 import {
@@ -21,7 +22,7 @@ import {
   IMAGE_TYPES,
   MAX_IMAGE_BYTES,
   MAX_ORIGINAL_BYTES,
-  type OutletImageKind,
+  type CroppedImageKind,
 } from '@/shared/lib/outletImages';
 import { blankToNull } from '@/shared/lib/validation';
 import { adminApi, type OutletInput, type OutletSettingsInput, type StationInput } from '../api';
@@ -189,6 +190,164 @@ export function SettingsEditor({ settings }: { settings: OutletSettingsDto }) {
   );
 }
 
+const METHOD_INFO: Partial<Record<PaymentMethod, { icon: typeof Banknote; hint: string }>> = {
+  Cash: { icon: Banknote, hint: 'Notes and coins; the till works out the change' },
+  FonepayQr: { icon: QrCode, hint: 'The customer scans your QR; the cashier enters the transaction ID' },
+};
+
+/**
+ * Settings > General > Payment methods: which methods the tills offer, and the QR picture shown when the customer pays
+ * by QR. Each switch and upload saves at once (it is not part of the Save settings form above).
+ */
+export function PaymentSettings({ settings }: { settings: OutletSettingsDto }) {
+  const { t } = useTranslation();
+  const save = useAdminMutation((methods: PaymentMethod[]) => adminApi.savePaymentMethods(methods), qk.settings);
+  const on = settings.paymentMethods ?? DEFAULT_PAYMENT_METHODS;
+  const toggle = async (method: PaymentMethod, checked: boolean) => {
+    const next = checked ? [...on, method] : on.filter((m) => m !== method);
+    if (next.length === 0) return void notify.warning(t('Keep at least one payment method on.'));
+    try {
+      await save.mutateAsync(next);
+      notify.success(t('Payment methods saved'));
+    } catch (err) {
+      showProblem(err);
+    }
+  };
+  return (
+    <Card className="p-4" aria-label={t('Payment methods')}>
+      <CardHeader title={t('Payment methods')} className="px-0 pt-0" />
+      <p className="text-muted mb-3 text-sm">{t('What the cashier can take at this outlet. Changes save at once.')}</p>
+      <div className="tablet:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] grid gap-6">
+        <div className="space-y-2">
+          {SELECTABLE_PAYMENT_METHODS.map((m) => {
+            const info = METHOD_INFO[m];
+            const Icon = info?.icon ?? Banknote;
+            return (
+              <label
+                key={m}
+                className="rounded-input border-border flex min-h-14 items-center justify-between gap-3 border px-3 py-2 text-sm"
+              >
+                <span className="flex items-center gap-3">
+                  <Icon className="text-primary size-5" aria-hidden />
+                  <span>
+                    <span className="font-medium">{t(PAYMENT_LABELS[m])}</span>
+                    {info && <span className="text-muted block text-xs">{t(info.hint)}</span>}
+                  </span>
+                </span>
+                <Switch
+                  checked={on.includes(m)}
+                  disabled={save.isPending}
+                  onCheckedChange={(checked) => void toggle(m, checked)}
+                  aria-label={t(PAYMENT_LABELS[m])}
+                />
+              </label>
+            );
+          })}
+        </div>
+        <PaymentQrSlot url={settings.paymentQrUrl} enabled={on.includes('FonepayQr')} />
+      </div>
+    </Card>
+  );
+}
+
+/** The outlet's payment QR: cropped to a square (zoom out to keep a whole QR poster) and saved at 1024 px. */
+function PaymentQrSlot({ url, enabled }: { url?: string | null; enabled: boolean }) {
+  const { t } = useTranslation();
+  const input = useRef<HTMLInputElement>(null);
+  const upload = useAdminMutation((file: File) => adminApi.uploadImage('paymentQr', file), qk.settings);
+  const remove = useAdminMutation(() => adminApi.deleteImage('paymentQr'), qk.settings);
+  const src = apiAssetUrl(url);
+  // the picked picture waiting in the cropper; it is only uploaded once cropped
+  const [picked, setPicked] = useState<File | null>(null);
+
+  const onPick = (file: File | undefined) => {
+    if (input.current) input.current.value = '';
+    if (!file) return;
+    if (!IMAGE_TYPES.split(',').includes(file.type))
+      return void notify.warning(t('Upload a PNG, JPEG or WebP picture.'));
+    if (file.size > MAX_ORIGINAL_BYTES)
+      return void notify.warning(t('The picture is too large.'), t('Choose a picture up to 25 MB.'));
+    setPicked(file);
+  };
+  const onCropped = async (file: File) => {
+    try {
+      await upload.mutateAsync(file);
+      setPicked(null);
+      notify.success(t('QR code saved'));
+    } catch (err) {
+      showProblem(err);
+    }
+  };
+  const onRemove = async () => {
+    try {
+      await remove.mutateAsync(undefined);
+      notify.success(t('QR code removed'));
+    } catch (err) {
+      showProblem(err);
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="text-sm font-medium">{t('Payment QR code')}</div>
+      <div className="border-border bg-canvas rounded-card grid aspect-square max-w-56 place-items-center overflow-hidden border border-dashed">
+        {src ? (
+          <img src={src} alt={t('Payment QR code')} className="size-full bg-white object-contain p-2" />
+        ) : (
+          <QrCode className="text-muted size-10" aria-hidden />
+        )}
+      </div>
+      <p className="text-muted text-xs">
+        {enabled
+          ? t('Shown to the cashier on the QR tab when taking payment. You crop it to a square before it is uploaded.')
+          : t('Switch QR on to offer it at the till.')}
+      </p>
+      <input
+        ref={input}
+        type="file"
+        accept={IMAGE_TYPES}
+        className="hidden"
+        aria-label={t('Payment QR code')}
+        onChange={(e) => onPick(e.target.files?.[0])}
+      />
+      <ImageCropDialog
+        file={picked}
+        title={t('Crop the QR code')}
+        output={IMAGE_OUTPUT.paymentQr}
+        allowEmpty
+        maxBytes={MAX_IMAGE_BYTES.paymentQr}
+        name="payment-qr"
+        onCancel={() => setPicked(null)}
+        onConfirm={onCropped}
+      />
+      <div className="flex gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          loading={upload.isPending}
+          onClick={() => input.current?.click()}
+        >
+          <ImagePlus />
+          {src ? t('Replace') : t('Upload')}
+        </Button>
+        {src && (
+          <Button
+            type="button"
+            size="sm"
+            variant="danger-outline"
+            loading={remove.isPending}
+            onClick={() => void onRemove()}
+          >
+            <Trash2 />
+            {t('Remove')}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** Logo and banner (shown in the top bar and on the sign-in page). Each upload saves at once. */
 export function Branding({ settings }: { settings: OutletSettingsDto }) {
   const { t } = useTranslation();
@@ -218,7 +377,7 @@ function ImageSlot({
   label,
   hint,
 }: {
-  kind: OutletImageKind;
+  kind: CroppedImageKind;
   url?: string | null;
   label: string;
   hint: string;

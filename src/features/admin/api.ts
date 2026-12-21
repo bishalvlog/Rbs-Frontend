@@ -6,6 +6,7 @@ import type {
   KitchenStationDto,
   OutletSettingsDto,
   Paged,
+  PaymentMethod,
   PermissionDto,
   PrinterDto,
   RoleDto,
@@ -18,7 +19,7 @@ import type { OutletImageKind } from '@/shared/lib/outletImages';
 
 export type OutletSettingsInput = Omit<
   OutletSettingsDto,
-  'outletId' | 'currencyCode' | 'currentFiscalYear' | 'logoUrl' | 'bannerUrl'
+  'outletId' | 'currencyCode' | 'currentFiscalYear' | 'logoUrl' | 'bannerUrl' | 'paymentMethods' | 'paymentQrUrl'
 >;
 export interface StationInput {
   code: string;
@@ -114,6 +115,8 @@ export const adminApi = {
     form.append('file', file);
     return http.put<OutletSettingsDto>(`/settings/outlet/${kind}`, form);
   },
+  savePaymentMethods: (methods: PaymentMethod[]) =>
+    http.put<OutletSettingsDto>('/settings/payment-methods', { methods }),
   deleteImage: (kind: OutletImageKind) => http.delete<OutletSettingsDto>(`/settings/outlet/${kind}`),
   createOutlet: (body: OutletInput) => http.post<OutletSettingsDto>('/outlets', body),
   stations: crud<KitchenStationDto, StationInput>('/kitchen-stations'),

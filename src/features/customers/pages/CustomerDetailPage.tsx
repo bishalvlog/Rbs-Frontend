@@ -13,7 +13,8 @@ import { Button } from '@/shared/components/ui/button';
 import { Dialog, DialogContent, DialogFooter } from '@/shared/components/ui/dialog';
 import { Input, Label, Select } from '@/shared/components/ui/input';
 import { Card, CardHeader } from '@/shared/components/ui/misc';
-import { NEEDS_REFERENCE } from '@/shared/constants/enums';
+import { NEEDS_REFERENCE, PAYMENT_LABELS } from '@/shared/constants/enums';
+import { usePaymentMethods } from '@/shared/hooks/usePaymentMethods';
 import { Perm } from '@/shared/constants/permissions';
 import { CustomerFormDialog } from '../components/CustomerFormDialog';
 import { useCustomerHistory, useSettleCredit } from '../hooks';
@@ -119,15 +120,15 @@ export function Component() {
         </div>
         <div>
           <dt className="text-muted">{t('Email')}</dt>
-          <dd>{c.email ?? '—'}</dd>
+          <dd>{c.email ?? 'ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â'}</dd>
         </div>
         <div>
           <dt className="text-muted">{t('PAN')}</dt>
-          <dd>{c.panNo ?? '—'}</dd>
+          <dd>{c.panNo ?? 'ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â'}</dd>
         </div>
         <div className="tablet:col-span-3">
           <dt className="text-muted">{t('Address')}</dt>
-          <dd>{c.address ?? '—'}</dd>
+          <dd>{c.address ?? 'ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â'}</dd>
         </div>
       </dl>
       {editing && <CustomerFormDialog customer={c} onClose={() => setEditing(false)} />}
@@ -140,7 +141,10 @@ function SettleDialog({ id, due, onClose }: { id: number; due: number; onClose: 
   const { t } = useTranslation();
   const settle = useSettleCredit(id);
   const [amount, setAmount] = useState(String(due));
-  const [method, setMethod] = useState<PaymentMethod>('Cash');
+  const { methods: paymentMethods } = usePaymentMethods();
+  const [picked, setMethod] = useState<PaymentMethod>('Cash');
+  // the outlet may have switched Cash off: fall back to the first method it takes
+  const method = paymentMethods.includes(picked) ? picked : paymentMethods[0]!;
   const [ref, setRef] = useState('');
   const n = Number(amount);
   // CreditSettlementRequestValidator (CustomerDtos.cs:28-35): amount > 0 with at most 2 decimals, reference <= 50;
@@ -170,9 +174,9 @@ function SettleDialog({ id, due, onClose }: { id: number; due: number; onClose: 
           <div className="space-y-1">
             <Label htmlFor="settle-method">{t('Method')}</Label>
             <Select id="settle-method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
-              {(['Cash', 'Card', 'ESewa', 'Khalti', 'FonepayQr'] as PaymentMethod[]).map((m) => (
+              {paymentMethods.map((m) => (
                 <option key={m} value={m}>
-                  {t(m)}
+                  {t(PAYMENT_LABELS[m])}
                 </option>
               ))}
             </Select>

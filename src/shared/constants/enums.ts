@@ -11,6 +11,26 @@ import type { Schemas } from '@/api/types';
 
 /** Enums mirrored from Rbs.Domain/Enums (the API sends their names). */
 export const PAYMENT_METHODS: PaymentMethod[] = ['Cash', 'Card', 'ESewa', 'Khalti', 'FonepayQr', 'Credit'];
+
+/**
+ * Methods an admin can switch on in Settings > General > Payment methods. To offer another one later (eSewa, Khalti,
+ * card, credit) add it here: the API already accepts every method in PAYMENT_METHODS.
+ */
+export const SELECTABLE_PAYMENT_METHODS: PaymentMethod[] = ['Cash', 'FonepayQr'];
+
+/** What a new outlet takes, and what the tills offer until the outlet settings have loaded. */
+export const DEFAULT_PAYMENT_METHODS: PaymentMethod[] = ['Cash', 'FonepayQr'];
+
+/** Names shown to staff for each method (pass through t()). */
+export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
+  Cash: 'Cash',
+  Card: 'Card',
+  ESewa: 'eSewa',
+  Khalti: 'Khalti',
+  FonepayQr: 'QR',
+  Credit: 'Credit',
+  Advance: 'Deposit',
+};
 export const ORDER_TYPES: OrderType[] = ['DineIn', 'Takeaway', 'Delivery'];
 export const TABLE_STATUSES: TableStatus[] = ['Available', 'Occupied', 'Reserved', 'Cleaning'];
 export const KOT_COLUMNS: KotStatus[] = ['New', 'Preparing', 'Ready'];
@@ -19,7 +39,8 @@ export const PO_STATUSES: PurchaseOrderStatus[] = ['Draft', 'Ordered', 'Partiall
 export const ADJUSTMENT_TYPES: StockTxnType[] = ['Adjustment', 'Wastage'];
 
 /** Methods that need a gateway or approval reference (NFR-SEC-05: no card numbers, only references). */
-export const NEEDS_REFERENCE: PaymentMethod[] = ['Card', 'ESewa', 'Khalti', 'FonepayQr'];
+// QR is not here: the server makes its reference (QR-yyMMdd-HHmmss-nnnn) so the cashier types nothing.
+export const NEEDS_REFERENCE: PaymentMethod[] = ['Card', 'ESewa', 'Khalti'];
 
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'primary';
 

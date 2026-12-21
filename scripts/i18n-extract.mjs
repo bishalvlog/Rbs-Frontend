@@ -1,9 +1,10 @@
-// Collects every t('…') key in src/, writes src/i18n/en.json (identity map) and lists keys missing from ne.json.
+// Collects every t('â€¦') key in src/, writes src/i18n/en.json (identity map) and lists keys missing from ne.json.
 // Usage: npm run i18n:extract  (add --check to fail when Nepali strings are missing, e.g. in CI)
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = new URL('../src/', import.meta.url).pathname;
+const root = fileURLToPath(new URL('../src/', import.meta.url));
 const files = [];
 const walk = (dir) => {
   for (const name of readdirSync(dir)) {

@@ -1,7 +1,8 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
+import { qk } from '@/api/queryKeys';
 import { bill } from '@/test/fixtures';
 import { renderWithProviders } from '@/test/render';
 import { apiUrl, server } from '@/test/server';
@@ -41,7 +42,7 @@ describe('TenderPanel', () => {
     expect(screen.getByRole('button', { name: /pay and print/i })).toBeDisabled();
   });
 
-  it('records a part payment by card and needs a reference, never a card number field', async () => {
+  it('offers only Cash and QR, and records a QR part payment without the cashier typing a reference', async () => {
     let body: unknown;
     server.use(
       http.post(apiUrl('/bills/9/payments'), async ({ request }) => {
@@ -53,21 +54,32 @@ describe('TenderPanel', () => {
     const user = userEvent.setup();
     renderWithProviders(<TenderPanel bill={bill()} onSettled={onSettled} />);
 
-    await user.click(screen.getByRole('radio', { name: 'Card' }));
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Cash', 'QR']);
+    await user.click(screen.getByRole('button', { name: 'Split payment' }));
     const amount = screen.getByLabelText('Amount', { selector: 'input' });
     await user.clear(amount);
     await user.type(amount, '500');
-    const add = screen.getByRole('button', { name: 'Add payment' });
-    expect(add).toBeDisabled();
-    await user.type(screen.getByLabelText('Reference no.'), 'APP-778812');
-    await user.click(add);
+    await user.click(screen.getByRole('radio', { name: 'QR' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Scan to pay' });
+    expect(within(dialog).getByText('To pay now').nextSibling).toHaveTextContent('Rs. 500.00');
+    expect(screen.queryByLabelText('Reference no.')).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: /payment received/i }));
 
     await waitFor(() =>
-      expect(body).toEqual({ method: 'Card', amount: 500, tenderedAmount: null, referenceNo: 'APP-778812' }),
+      expect(body).toEqual({ method: 'FonepayQr', amount: 500, tenderedAmount: null, referenceNo: null }),
     );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(onSettled).not.toHaveBeenCalled();
   });
 
+  it('fills the exact cash with one tap', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<TenderPanel bill={bill()} onSettled={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Exact' }));
+    expect(screen.getByLabelText('Cash received', { selector: 'input' })).toHaveValue('949');
+    expect(screen.getByRole('button', { name: /pay and print/i })).toBeEnabled();
+  });
   it('reuses the idempotency key when the same payment is retried after a network error', async () => {
     const keys: (string | null)[] = [];
     let calls = 0;
@@ -91,11 +103,34 @@ describe('TenderPanel', () => {
     expect(keys[0]).toBe(keys[1]);
   });
 
-  it('asks for a customer before paying on credit', async () => {
+  it('opens the outlet QR in a popup with the amount after discount', async () => {
+    const user = userEvent.setup();
+    const { client } = renderWithProviders(
+      <TenderPanel bill={bill({ discountAmount: 51, grandTotal: 949, balance: 949 })} onSettled={vi.fn()} />,
+    );
+    client.setQueryData(qk.settings, {
+      paymentMethods: ['FonepayQr'],
+      paymentQrUrl: '/api/v1/public/outlets/1/paymentqr?v=1',
+    });
+
+    await waitFor(() => expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['QR']));
+    expect(screen.getByRole('radio', { name: 'QR' })).toHaveAttribute('aria-checked', 'true'); // Cash is off
+    await user.click(screen.getByRole('radio', { name: 'QR' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Scan to pay' });
+    expect(within(dialog).getByRole('img', { name: 'Payment QR code' }).getAttribute('src')).toContain(
+      '/paymentqr?v=1',
+    );
+    expect(within(dialog).getByText('Discount').nextSibling).toHaveTextContent('-Rs. 51.00');
+    expect(within(dialog).getByText('To pay now').nextSibling).toHaveTextContent('Rs. 949.00');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('tells the cashier when no QR picture is uploaded', async () => {
     const user = userEvent.setup();
     renderWithProviders(<TenderPanel bill={bill()} onSettled={vi.fn()} />);
-    await user.click(screen.getByRole('radio', { name: 'Credit' }));
-    expect(screen.getByRole('alert')).toHaveTextContent('Attach a customer to the bill to pay on credit.');
-    expect(screen.getByRole('button', { name: /pay and print/i })).toBeDisabled();
+    await user.click(screen.getByRole('radio', { name: 'QR' }));
+    expect(within(await screen.findByRole('dialog')).getByText(/No QR picture yet/)).toBeInTheDocument();
   });
 });
