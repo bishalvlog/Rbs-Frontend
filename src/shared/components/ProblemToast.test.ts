@@ -2,7 +2,10 @@ import { toast } from 'sonner';
 import { setMonitoringModule } from '@/shared/lib/monitoring';
 import { notify, showProblem } from './ProblemToast';
 
-vi.mock('sonner', async (orig) => ({ ...(await orig<typeof import('sonner')>()), toast: Object.assign(vi.fn(), { error: vi.fn(), warning: vi.fn(), success: vi.fn(), info: vi.fn() }) }));
+vi.mock('sonner', async (orig) => ({
+  ...(await orig<typeof import('sonner')>()),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), warning: vi.fn(), success: vi.fn(), info: vi.fn() }),
+}));
 
 describe('showProblem', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -19,7 +22,11 @@ describe('showProblem', () => {
   });
 
   it('summarises validation errors', () => {
-    showProblem({ status: 400, title: 'One or more validation errors occurred.', errors: { Qty: ['Must be positive'] } });
+    showProblem({
+      status: 400,
+      title: 'One or more validation errors occurred.',
+      errors: { Qty: ['Must be positive'] },
+    });
     expect(toast.error).toHaveBeenCalledWith('Please check the form', { description: 'Must be positive' });
   });
 
@@ -43,7 +50,9 @@ describe('showProblem', () => {
     const setTag = vi.fn();
     setMonitoringModule({ withScope: (fn: (s: unknown) => void) => fn({ setTag }), captureException } as never);
     showProblem({ status: 500, title: 'Server error', correlationId: 'corr-9' });
-    expect(toast.error).toHaveBeenCalledWith('Server error, please retry', { description: 'Support reference: corr-9' });
+    expect(toast.error).toHaveBeenCalledWith('Server error, please retry', {
+      description: 'Support reference: corr-9',
+    });
     expect(setTag).toHaveBeenCalledWith('correlation_id', 'corr-9');
     expect(captureException).toHaveBeenCalledOnce();
   });

@@ -26,7 +26,8 @@ export function toProblem(error: unknown): Problem {
     const res = error.response;
     if (!res) return { status: 0, title: 'No connection to the server', detail: error.message, network: true };
     const body = res.data as Partial<Problem> | undefined;
-    if (body && typeof body === 'object' && 'title' in body) return { ...body, status: res.status, title: body.title ?? res.statusText } as Problem;
+    if (body && typeof body === 'object' && 'title' in body)
+      return { ...body, status: res.status, title: body.title ?? res.statusText } as Problem;
     return { status: res.status, title: res.statusText || 'Request failed' };
   }
   return { status: 0, title: error instanceof Error ? error.message : 'Unexpected error' };

@@ -107,7 +107,7 @@ export function TableTile({
       <button
         type="button"
         onClick={onMenu}
-        className="text-muted hover:text-ink border-border tablet:grid absolute -top-1 -right-1 hidden size-11 place-items-center rounded-full border bg-white shadow-sm"
+        className="text-muted hover:text-ink border-border tablet:grid absolute -top-1 -right-1 hidden size-10 place-items-center rounded-full border bg-white shadow-sm pointer-coarse:size-12"
         aria-label={t('More actions for table {{no}}', { no: table.tableNo })}
       >
         <MoreVertical className="size-4" />

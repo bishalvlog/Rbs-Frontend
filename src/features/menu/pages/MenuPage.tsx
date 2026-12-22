@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ChefHat, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChefHat, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
@@ -11,7 +11,16 @@ import { notify, showProblem } from '@/shared/components/ProblemToast';
 import { SearchBox } from '@/shared/components/SearchBox';
 import { EmptyState, ErrorState, LoadingState } from '@/shared/components/StatusPages';
 import { Button } from '@/shared/components/ui/button';
-import { Badge, Card, Switch } from '@/shared/components/ui/misc';
+import {
+  Badge,
+  Card,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+  Switch,
+} from '@/shared/components/ui/misc';
 import { cn } from '@/shared/lib/cn';
 import { CategoryDialog } from '../components/CategoryDialog';
 import { MenuItemDialog } from '../components/MenuItemDialog';
@@ -105,7 +114,7 @@ export function Component() {
         }
       />
       <MenuTabs />
-      <div className="tablet:grid-cols-[18rem_1fr] grid gap-4">
+      <div className="tablet:grid-cols-[16rem_minmax(0,1fr)] pos:grid-cols-[18rem_minmax(0,1fr)] grid gap-4">
         <Card className="p-2">
           <h2 className="text-muted px-2 pt-2 pb-1 text-xs font-semibold tracking-wide uppercase">{t('Categories')}</h2>
           {!categories.length && <EmptyState title={t('No categories yet')} />}
@@ -133,40 +142,15 @@ export function Component() {
                   {c.name} <span className="text-muted">({c.items.length})</span>
                   {!c.isActive && <Badge className="ms-2">{t('Hidden')}</Badge>}
                 </button>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  aria-label={t('Move {{name}} up', { name: c.name })}
-                  disabled={i === 0}
-                  onClick={() => moveCategory(c.categoryId, -1)}
-                >
-                  <ArrowUp />
-                </Button>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  aria-label={t('Move {{name}} down', { name: c.name })}
-                  disabled={i === categories.length - 1}
-                  onClick={() => moveCategory(c.categoryId, 1)}
-                >
-                  <ArrowDown />
-                </Button>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  aria-label={t('Edit {{name}}', { name: c.name })}
-                  onClick={() => setCategoryDialog({ category: c })}
-                >
-                  <Pencil />
-                </Button>
-                <Button
-                  size="icon"
-                  variant="danger-outline"
-                  aria-label={t('Delete {{name}}', { name: c.name })}
-                  onClick={() => setDeleting({ kind: 'category', value: c })}
-                >
-                  <Trash2 />
-                </Button>
+                <RowMenu
+                  label={t('Actions for {{name}}', { name: c.name })}
+                  name={c.name}
+                  first={i === 0}
+                  last={i === categories.length - 1}
+                  onMove={(by) => moveCategory(c.categoryId, by)}
+                  onEdit={() => setCategoryDialog({ category: c })}
+                  onDelete={() => setDeleting({ kind: 'category', value: c })}
+                />
               </li>
             ))}
           </ul>
@@ -181,7 +165,7 @@ export function Component() {
               value={search}
               onChange={setSearch}
               placeholder={t('Search all items by name or code')}
-              className="w-72"
+              className="tablet:w-72 w-full"
             />
           </div>
           {!items.length ? (
@@ -204,7 +188,7 @@ export function Component() {
                   className="hover:bg-surface-muted flex flex-wrap items-center gap-3 px-5 py-3"
                 >
                   <VegMark veg={item.isVeg} />
-                  <div className="min-w-48 flex-1">
+                  <div className="min-w-0 flex-1 basis-40">
                     <div className="font-medium">
                       {item.name} <span className="text-muted text-xs">{item.code}</span>
                     </div>
@@ -221,7 +205,7 @@ export function Component() {
                       )}
                     </div>
                   </div>
-                  <Money value={item.price} className="w-28 text-end font-semibold" />
+                  <Money value={item.price} className="tablet:w-28 text-end font-semibold" />
                   <label className="flex items-center gap-2 text-sm">
                     <Switch
                       checked={item.isAvailable}
@@ -241,44 +225,15 @@ export function Component() {
                       {item.hasRecipe ? t('Recipe') : t('Add recipe')}
                     </Link>
                   </Button>
-                  {!search && (
-                    <>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        aria-label={t('Move {{name}} up', { name: item.name })}
-                        disabled={i === 0}
-                        onClick={() => moveItem(item.menuItemId, -1)}
-                      >
-                        <ArrowUp />
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        aria-label={t('Move {{name}} down', { name: item.name })}
-                        disabled={i === items.length - 1}
-                        onClick={() => moveItem(item.menuItemId, 1)}
-                      >
-                        <ArrowDown />
-                      </Button>
-                    </>
-                  )}
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    aria-label={t('Edit {{name}}', { name: item.name })}
-                    onClick={() => setItemDialog({ item })}
-                  >
-                    <Pencil />
-                  </Button>
-                  <Button
-                    size="icon"
-                    variant="danger-outline"
-                    aria-label={t('Delete {{name}}', { name: item.name })}
-                    onClick={() => setDeleting({ kind: 'item', value: item })}
-                  >
-                    <Trash2 />
-                  </Button>
+                  <RowMenu
+                    label={t('Actions for {{name}}', { name: item.name })}
+                    name={item.name}
+                    first={i === 0}
+                    last={i === items.length - 1}
+                    onMove={search ? undefined : (by) => moveItem(item.menuItemId, by)}
+                    onEdit={() => setItemDialog({ item })}
+                    onDelete={() => setDeleting({ kind: 'item', value: item })}
+                  />
                 </li>
               ))}
             </ul>
@@ -323,5 +278,58 @@ export function Component() {
         }
       />
     </div>
+  );
+}
+
+/** One ⋯ menu per row (move, edit, delete) so a row fits on a phone. */
+function RowMenu({
+  label,
+  name,
+  first,
+  last,
+  onMove,
+  onEdit,
+  onDelete,
+}: {
+  label: string;
+  name: string;
+  first: boolean;
+  last: boolean;
+  onMove?: (by: -1 | 1) => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button size="icon" variant="ghost" aria-label={label} className="shrink-0">
+          <MoreHorizontal />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {onMove && (
+          <>
+            <DropdownMenuItem disabled={first} onSelect={() => onMove(-1)}>
+              <ArrowUp className="size-4" />
+              {t('Move {{name}} up', { name })}
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={last} onSelect={() => onMove(1)}>
+              <ArrowDown className="size-4" />
+              {t('Move {{name}} down', { name })}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        <DropdownMenuItem onSelect={onEdit}>
+          <Pencil className="size-4" />
+          {t('Edit')}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onDelete} className="text-danger">
+          <Trash2 className="size-4" />
+          {t('Delete')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

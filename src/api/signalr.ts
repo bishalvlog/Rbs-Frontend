@@ -24,11 +24,16 @@ export const useHubStore = create<HubState>()((set) => ({
 export function createHub(hub: HubName, query: Record<string, string | number | undefined> = {}): HubConnection {
   const outletId = useAuthStore.getState().outletId;
   const params = new URLSearchParams();
-  for (const [k, v] of Object.entries({ ...query, outletId })) if (v !== undefined && v !== null && String(v) !== '') params.set(k, String(v));
+  for (const [k, v] of Object.entries({ ...query, outletId }))
+    if (v !== undefined && v !== null && String(v) !== '') params.set(k, String(v));
   const qs = params.toString();
   return new HubConnectionBuilder()
-    .withUrl(`${HUB_BASE}/hubs/${hub}${qs ? `?${qs}` : ''}`, { accessTokenFactory: () => useAuthStore.getState().accessToken ?? '' })
-    .withAutomaticReconnect({ nextRetryDelayInMilliseconds: (ctx) => RETRY[Math.min(ctx.previousRetryCount, RETRY.length - 1)] ?? 30000 })
+    .withUrl(`${HUB_BASE}/hubs/${hub}${qs ? `?${qs}` : ''}`, {
+      accessTokenFactory: () => useAuthStore.getState().accessToken ?? '',
+    })
+    .withAutomaticReconnect({
+      nextRetryDelayInMilliseconds: (ctx) => RETRY[Math.min(ctx.previousRetryCount, RETRY.length - 1)] ?? 30000,
+    })
     .configureLogging(LogLevel.Warning)
     .build();
 }
@@ -39,7 +44,11 @@ export type HubHandlers = Record<string, (payload: never) => void>;
  * Keeps one connection to a hub while `enabled`, wires the event handlers and calls `onResync`
  * after every (re)connect so screens refetch what they may have missed.
  */
-export function useHub(hub: HubName, handlers: HubHandlers, options: { enabled: boolean; query?: Record<string, string | number | undefined>; onResync?: () => void }) {
+export function useHub(
+  hub: HubName,
+  handlers: HubHandlers,
+  options: { enabled: boolean; query?: Record<string, string | number | undefined>; onResync?: () => void },
+) {
   const handlersRef = useRef(handlers);
   const resyncRef = useRef(options.onResync);
   useEffect(() => {
@@ -73,7 +82,9 @@ export function useHub(hub: HubName, handlers: HubHandlers, options: { enabled: 
           retry = setTimeout(() => void start(attempt + 1), RETRY[Math.min(attempt + 1, RETRY.length - 1)]);
       }
     };
-    void start();
+    // Started on the next tick: React's development double-mount (and a page left at once) then cancels the timer
+    // instead of stopping a connection mid-negotiation, which SignalR reports as an error.
+    retry = setTimeout(() => void start(), 0);
     return () => {
       stopped = true;
       clearTimeout(retry);

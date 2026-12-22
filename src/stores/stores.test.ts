@@ -21,7 +21,13 @@ describe('authStore', () => {
   it('clears everything on logout and records why', () => {
     useAuthStore.getState().setUser(me());
     useAuthStore.getState().logout('expired');
-    expect(useAuthStore.getState()).toMatchObject({ accessToken: null, user: null, permissions: [], ready: true, logoutReason: 'expired' });
+    expect(useAuthStore.getState()).toMatchObject({
+      accessToken: null,
+      user: null,
+      permissions: [],
+      ready: true,
+      logoutReason: 'expired',
+    });
     useAuthStore.getState().logout();
     expect(useAuthStore.getState().logoutReason).toBe('manual');
   });
@@ -75,7 +81,14 @@ describe('offline, print and ui stores', () => {
     s.setKdsStation('BAR');
     s.setLastOutletId(4);
     s.setKdsSound(false);
-    expect(useUiStore.getState()).toMatchObject({ language: 'ne', nepaliDigits: true, sidebarCollapsed: true, kdsStation: 'BAR', lastOutletId: 4, kdsSound: false });
+    expect(useUiStore.getState()).toMatchObject({
+      language: 'ne',
+      nepaliDigits: true,
+      sidebarCollapsed: true,
+      kdsStation: 'BAR',
+      lastOutletId: 4,
+      kdsSound: false,
+    });
     expect(JSON.parse(localStorage.getItem('rbs-ui') ?? '{}').state.kdsStation).toBe('BAR');
   });
 });

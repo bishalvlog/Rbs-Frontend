@@ -60,20 +60,20 @@ export function Component() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <Button asChild variant="ghost" size="icon">
+      <div className="flex items-start gap-3">
+        <Button asChild variant="ghost" size="icon" className="shrink-0">
           <Link to="/billing" aria-label={t('Back to billing')}>
             <ArrowLeft />
           </Link>
         </Button>
-        <div className="flex-1">
-          <h1 className="font-display text-[28px] leading-tight font-semibold tracking-tight">
+        <div className="min-w-0 flex-1">
+          <h1 className="font-display text-2xl leading-tight font-semibold tracking-tight">
             {t('Invoice {{no}}', { no: b.invoiceNo })}{' '}
-            <span className="text-muted text-sm font-normal">FY {b.fiscalYear}</span>
+            <span className="text-muted text-sm font-normal whitespace-nowrap">FY {b.fiscalYear}</span>
           </h1>
           <p className="text-muted text-sm">
             #{b.orderNo}
-            {b.tableNo && ` Â· ${t('Table {{no}}', { no: b.tableNo })}`} Â· {b.cashierName} Â· {b.billDateBs} BS Â·{' '}
+            {b.tableNo && ` · ${t('Table {{no}}', { no: b.tableNo })}`} · {b.cashierName} · {b.billDateBs} BS ·{' '}
             {localTime(b.billDate)}
           </p>
         </div>
@@ -93,7 +93,7 @@ export function Component() {
                   : 'border-border bg-white',
               )}
             >
-              {t('Bill {{n}}', { n: i + 1 })} Â· <Money value={s.grandTotal} /> Â· {t(s.status)}
+              {t('Bill {{n}}', { n: i + 1 })} · <Money value={s.grandTotal} /> · {t(s.status)}
             </Link>
           ))}
         </nav>
@@ -107,7 +107,7 @@ export function Component() {
                 <tr>
                   <th className="px-4 py-2">{t('Item')}</th>
                   <th className="px-2 py-2 text-right">{t('Qty')}</th>
-                  <th className="px-2 py-2 text-right">{t('Rate')}</th>
+                  <th className="tablet:table-cell hidden px-2 py-2 text-right">{t('Rate')}</th>
                   <th className="px-4 py-2 text-right">{t('Amount')}</th>
                 </tr>
               </thead>
@@ -116,7 +116,9 @@ export function Component() {
                   <tr key={i.billItemId}>
                     <td className="px-4 py-2">
                       {i.name}
-                      {/* the rate already includes the add-ons; they are listed, not added again */}
+                      <span className="text-muted tablet:hidden block text-xs">
+                        @ <Money value={i.unitPrice} />
+                      </span>
                       {i.modifiers?.map((m) => (
                         <span key={m.modifierId} className="text-muted block ps-3 text-xs">
                           + {m.name}
@@ -138,7 +140,7 @@ export function Component() {
                       )}
                     </td>
                     <td className="px-2 py-2 text-right tabular-nums">{formatQty(i.quantity)}</td>
-                    <td className="px-2 py-2 text-right">
+                    <td className="tablet:table-cell hidden px-2 py-2 text-right">
                       <Money value={i.unitPrice} />
                     </td>
                     <td className="px-4 py-2 text-right">
@@ -165,14 +167,14 @@ export function Component() {
               {b.customerName ? (
                 <p className="font-medium">
                   {b.customerName}{' '}
-                  <span className="text-muted">Â· {t('{{n}} points', { n: b.customerLoyaltyPoints })}</span>
+                  <span className="text-muted">· {t('{{n}} points', { n: b.customerLoyaltyPoints })}</span>
                 </p>
               ) : (
                 <p className="text-muted">{t('Walk-in customer')}</p>
               )}
               {(b.buyerName || b.buyerPan) && (
                 <p className="text-muted">
-                  {t('Buyer')}: {b.buyerName} {b.buyerPan && `Â· PAN ${b.buyerPan}`}
+                  {t('Buyer')}: {b.buyerName} {b.buyerPan && `· PAN ${b.buyerPan}`}
                 </p>
               )}
             </div>
@@ -185,11 +187,11 @@ export function Component() {
                   <li key={p.paymentId} className="flex justify-between gap-2 px-4 py-2">
                     <span>
                       {t(PAYMENT_LABELS[p.method])}
-                      {p.referenceNo && ` Â· ${p.referenceNo}`}
-                      {p.changeAmount ? ` Â· ${t('change')} ` : ''}
+                      {p.referenceNo && ` · ${p.referenceNo}`}
+                      {p.changeAmount ? ` · ${t('change')} ` : ''}
                       {p.changeAmount ? <Money value={p.changeAmount} /> : null}
                       <span className="text-muted block text-xs">
-                        {p.receivedBy} Â· {localTime(p.paidAt)}
+                        {p.receivedBy} · {localTime(p.paidAt)}
                       </span>
                     </span>
                     <Money value={p.amount} className={p.amount < 0 ? 'text-danger' : ''} />
@@ -205,7 +207,7 @@ export function Component() {
                 {b.creditNotes.map((c) => (
                   <li key={c.creditNoteId} className="flex justify-between px-4 py-2">
                     <span>
-                      {c.creditNoteNo} Â· {c.reason}
+                      {c.creditNoteNo} · {c.reason}
                       <span className="text-muted block text-xs">
                         <DualDate value={c.creditDate} />
                       </span>
@@ -237,7 +239,7 @@ export function Component() {
               </Can>
               <Button variant="secondary" loading={print.isPending} onClick={doPrint}>
                 <Printer />
-                {b.printCount > 0 ? t('Reprint') : t('Print')} Â· F9
+                {b.printCount > 0 ? t('Reprint') : t('Print')} · F9
               </Button>
               {b.canVoid && b.status !== 'Void' && (
                 <Button variant="danger-outline" onClick={() => setPanel('void')}>
@@ -253,15 +255,7 @@ export function Component() {
           </Card>
           {(b.status === 'Unpaid' || b.status === 'PartiallyPaid') && (
             <Card>
-              <CardHeader
-                title={t('Take payment')}
-                actions={
-                  <span className="text-sm">
-                    {t('Balance')} <Money value={b.balance} className="font-semibold" />
-                  </span>
-                }
-              />
-              <div className="px-5 pb-5">
+              <div className="p-5">
                 <TenderPanel bill={b} onSettled={onSettled} />
               </div>
             </Card>

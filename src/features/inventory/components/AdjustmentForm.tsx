@@ -12,7 +12,15 @@ import { useAdjustStock } from '../hooks';
 import { adjustmentSchema, type AdjustmentForm as Form } from '../schemas';
 
 /** Stock adjustment or wastage entry with a mandatory reason (FR-INV-04). */
-export function AdjustmentForm({ items, initialItemId, onDone }: { items: InventoryItemDto[]; initialItemId?: number; onDone?: () => void }) {
+export function AdjustmentForm({
+  items,
+  initialItemId,
+  onDone,
+}: {
+  items: InventoryItemDto[];
+  initialItemId?: number;
+  onDone?: () => void;
+}) {
   const { t } = useTranslation();
   const adjust = useAdjustStock();
   const form = useForm<Form>({
@@ -23,7 +31,8 @@ export function AdjustmentForm({ items, initialItemId, onDone }: { items: Invent
   const msg = (m?: string) => (m ? t(m) : undefined);
   const [itemId, type, quantity] = form.watch(['inventoryItemId', 'type', 'quantity']);
   const item = items.find((i) => i.inventoryItemId === Number(itemId));
-  const after = item && Number.isFinite(quantity) ? item.currentStock + (type === 'Wastage' ? -quantity : quantity) : null;
+  const after =
+    item && Number.isFinite(quantity) ? item.currentStock + (type === 'Wastage' ? -quantity : quantity) : null;
 
   const submit = form.handleSubmit(async (v) => {
     try {
@@ -42,7 +51,11 @@ export function AdjustmentForm({ items, initialItemId, onDone }: { items: Invent
         <FormField label={t('Item')} error={msg(e.inventoryItemId?.message)}>
           <Select {...form.register('inventoryItemId', { valueAsNumber: true })}>
             <option value={0}>{t('Choose…')}</option>
-            {items.map((i) => <option key={i.inventoryItemId} value={i.inventoryItemId}>{i.name} ({formatQty(i.currentStock)} {i.unit})</option>)}
+            {items.map((i) => (
+              <option key={i.inventoryItemId} value={i.inventoryItemId}>
+                {i.name} ({formatQty(i.currentStock)} {i.unit})
+              </option>
+            ))}
           </Select>
         </FormField>
         <FormField label={t('Type')}>
@@ -56,17 +69,29 @@ export function AdjustmentForm({ items, initialItemId, onDone }: { items: Invent
           hint={type === 'Adjustment' ? t('Positive adds stock, negative removes it') : undefined}
           error={msg(e.quantity?.message)}
         >
-          <Input type="number" step="0.001" inputMode="decimal" {...form.register('quantity', { valueAsNumber: true })} />
+          <Input
+            type="number"
+            step="0.001"
+            inputMode="decimal"
+            {...form.register('quantity', { valueAsNumber: true })}
+          />
         </FormField>
-        <FormField label={t('Reason')} error={msg(e.reason?.message)}><Input maxLength={200} {...form.register('reason')} /></FormField>
+        <FormField label={t('Reason')} error={msg(e.reason?.message)}>
+          <Input maxLength={200} {...form.register('reason')} />
+        </FormField>
       </FormGrid>
       {item && after !== null && (
         <p className="text-sm" aria-live="polite">
-          {t('Stock after this entry')}: <strong className={after < 0 ? 'text-danger' : undefined}>{formatQty(after)} {item.unit}</strong>
+          {t('Stock after this entry')}:{' '}
+          <strong className={after < 0 ? 'text-danger' : undefined}>
+            {formatQty(after)} {item.unit}
+          </strong>
         </p>
       )}
       <div className="flex justify-end">
-        <Button type="submit" loading={adjust.isPending}>{t('Save entry')}</Button>
+        <Button type="submit" loading={adjust.isPending}>
+          {t('Save entry')}
+        </Button>
       </div>
     </form>
   );

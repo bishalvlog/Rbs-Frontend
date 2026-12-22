@@ -138,6 +138,12 @@ export const adminApi = {
       http.post<void>(`/users/${id}/reset-password`, { temporaryPassword }),
     setPin: (id: number, pin: string) => http.post<void>(`/users/${id}/pin`, { pin }),
     signOutEverywhere: (id: number) => http.post<void>(`/users/${id}/sign-out-everywhere`),
+    setPhoto: (id: number, file: File) => {
+      const form = new FormData();
+      form.append('file', file);
+      return http.put<UserDto>(`/users/${id}/photo`, form);
+    },
+    removePhoto: (id: number) => http.delete<UserDto>(`/users/${id}/photo`),
   },
   roles: crud<RoleDto, RoleInput>('/roles'),
   permissions: () => http.get<PermissionDto[]>('/permissions'),

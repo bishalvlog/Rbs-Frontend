@@ -7,4 +7,8 @@ export const fetchInvoice = (billId: number, headers?: Record<string, string>) =
 
 /** ESC/POS bytes for a local print agent (multi-printer setups). */
 export const fetchEscPos = (billId: number, headers?: Record<string, string>) =>
-  http.get<ArrayBuffer>(`/bills/${billId}/print`, { params: { format: 'escpos' }, responseType: 'arraybuffer', headers });
+  http.get<ArrayBuffer>(`/bills/${billId}/print`, {
+    params: { format: 'escpos' },
+    responseType: 'arraybuffer',
+    headers,
+  });

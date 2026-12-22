@@ -2,15 +2,19 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import type { TableDto } from '@/api/types';
+import { useCancelOrder } from '@/features/orders';
+import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { notify, showProblem } from '@/shared/components/ProblemToast';
 import { Button } from '@/shared/components/ui/button';
 import { Dialog, DialogContent } from '@/shared/components/ui/dialog';
 import { cn } from '@/shared/lib/cn';
+import { useAuthStore } from '@/stores/authStore';
+import { useCartStore } from '@/stores/cartStore';
 import { useMergeOrders, useSetTableStatus, useTransferOrder } from '../hooks';
 
 type Mode = 'menu' | 'transfer' | 'merge';
 
-/** Long-press actions on a table: open, transfer, merge, mark cleaned (FR-TBL-03). */
+/** Long-press actions on a table: open, transfer, merge, clear, mark cleaned (FR-TBL-03). */
 export function TableActionsDialog({
   table,
   tables,
@@ -26,6 +30,10 @@ export function TableActionsDialog({
   const transfer = useTransferOrder();
   const merge = useMergeOrders();
   const setStatus = useSetTableStatus();
+  const cancelOrder = useCancelOrder(table.orderId ?? 0);
+  const userId = useAuthStore((s) => s.user!.userId);
+  const clearCart = useCartStore((s) => s.clear);
+  const [clearing, setClearing] = useState(false);
 
   const run = async (fn: () => Promise<unknown>, message: string) => {
     try {
@@ -60,6 +68,11 @@ export function TableActionsDialog({
             {table.orderId && (
               <Button size="lg" variant="secondary" onClick={() => setMode('merge')}>
                 {t('Merge another table into this one')}
+              </Button>
+            )}
+            {table.orderId && (
+              <Button size="lg" variant="danger-outline" onClick={() => setClearing(true)}>
+                {t('Clear table')}
               </Button>
             )}
             {table.status === 'Cleaning' && (
@@ -131,6 +144,25 @@ export function TableActionsDialog({
           </div>
         )}
       </DialogContent>
+      <ConfirmDialog
+        open={clearing}
+        onOpenChange={setClearing}
+        title={t('Clear table {{no}}?', { no: table.tableNo })}
+        description={t('Cancels the open order and frees the table. Not possible once items went to the kitchen.')}
+        confirmLabel={t('Clear table')}
+        danger
+        onConfirm={async () => {
+          try {
+            await cancelOrder.mutateAsync('Table cleared');
+            clearCart(userId, table.orderId!);
+            notify.success(t('Table {{no}} is available', { no: table.tableNo }));
+            onClose();
+          } catch (e) {
+            showProblem(e);
+            throw e;
+          }
+        }}
+      />
     </Dialog>
   );
 }

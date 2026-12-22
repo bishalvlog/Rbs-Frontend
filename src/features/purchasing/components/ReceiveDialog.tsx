@@ -15,7 +15,14 @@ export function ReceiveDialog({ po, onClose }: { po: PurchaseOrderDto; onClose: 
   const { t } = useTranslation();
   const receive = useReceiveGoods();
   const open = po.items.filter((i) => i.quantity > i.receivedQuantity);
-  const [rows, setRows] = useState(() => Object.fromEntries(open.map((i) => [i.poItemId, { qty: String(dec(i.quantity).minus(i.receivedQuantity).toNumber()), cost: String(i.unitCost) }])));
+  const [rows, setRows] = useState(() =>
+    Object.fromEntries(
+      open.map((i) => [
+        i.poItemId,
+        { qty: String(dec(i.quantity).minus(i.receivedQuantity).toNumber()), cost: String(i.unitCost) },
+      ]),
+    ),
+  );
   const [invoiceNo, setInvoiceNo] = useState(po.supplierInvoiceNo ?? '');
   const [vat, setVat] = useState('');
 
@@ -41,7 +48,11 @@ export function ReceiveDialog({ po, onClose }: { po: PurchaseOrderDto; onClose: 
       await receive.mutateAsync({
         id: po.purchaseOrderId,
         body: {
-          lines: open.map((i) => ({ poItemId: i.poItemId, quantity: Number(rows[i.poItemId]!.qty), unitCost: Number(rows[i.poItemId]!.cost) })),
+          lines: open.map((i) => ({
+            poItemId: i.poItemId,
+            quantity: Number(rows[i.poItemId]!.qty),
+            unitCost: Number(rows[i.poItemId]!.cost),
+          })),
           supplierInvoiceNo: invoiceNo.trim() || null,
           vatAmount: vat === '' ? null : Number(vat),
         },
@@ -58,43 +69,99 @@ export function ReceiveDialog({ po, onClose }: { po: PurchaseOrderDto; onClose: 
       <DialogContent size="xl" title={t('Receive goods for {{no}}', { no: po.poNo })}>
         <table className="w-full text-sm">
           <thead className="text-muted">
-            <tr className="border-b border-border">
-              <th scope="col" className="p-2 text-start font-medium">{t('Item')}</th>
-              <th scope="col" className="p-2 text-end font-medium">{t('Ordered')}</th>
-              <th scope="col" className="p-2 text-end font-medium">{t('Received so far')}</th>
-              <th scope="col" className="w-36 p-2 text-start font-medium">{t('Receiving now')}</th>
-              <th scope="col" className="w-36 p-2 text-start font-medium">{t('Unit cost')}</th>
+            <tr className="border-border border-b">
+              <th scope="col" className="p-2 text-start font-medium">
+                {t('Item')}
+              </th>
+              <th scope="col" className="p-2 text-end font-medium">
+                {t('Ordered')}
+              </th>
+              <th scope="col" className="p-2 text-end font-medium">
+                {t('Received so far')}
+              </th>
+              <th scope="col" className="w-36 p-2 text-start font-medium">
+                {t('Receiving now')}
+              </th>
+              <th scope="col" className="w-36 p-2 text-start font-medium">
+                {t('Unit cost')}
+              </th>
             </tr>
           </thead>
           <tbody>
             {open.map((i, idx) => (
-              <tr key={i.poItemId} className="border-b border-border align-top">
-                <td className="p-2">{i.itemName}{errors[idx] && <p className="text-xs text-danger" role="alert">{errors[idx]}</p>}</td>
-                <td className="p-2 text-end tabular-nums">{formatQty(i.quantity)} {i.unit}</td>
+              <tr key={i.poItemId} className="border-border border-b align-top">
+                <td className="p-2">
+                  {i.itemName}
+                  {errors[idx] && (
+                    <p className="text-danger text-xs" role="alert">
+                      {errors[idx]}
+                    </p>
+                  )}
+                </td>
+                <td className="p-2 text-end tabular-nums">
+                  {formatQty(i.quantity)} {i.unit}
+                </td>
                 <td className="p-2 text-end tabular-nums">{formatQty(i.receivedQuantity)}</td>
                 <td className="p-2">
-                  <Input aria-label={t('Quantity of {{item}} received', { item: i.itemName })} aria-invalid={!!errors[idx] || undefined} type="number" min="0" step="0.001" inputMode="decimal"
-                    value={rows[i.poItemId]!.qty} onChange={(e) => setRows((r) => ({ ...r, [i.poItemId]: { ...r[i.poItemId]!, qty: e.target.value } }))} />
+                  <Input
+                    aria-label={t('Quantity of {{item}} received', { item: i.itemName })}
+                    aria-invalid={!!errors[idx] || undefined}
+                    type="number"
+                    min="0"
+                    step="0.001"
+                    inputMode="decimal"
+                    value={rows[i.poItemId]!.qty}
+                    onChange={(e) =>
+                      setRows((r) => ({ ...r, [i.poItemId]: { ...r[i.poItemId]!, qty: e.target.value } }))
+                    }
+                  />
                 </td>
                 <td className="p-2">
-                  <Input aria-label={t('Unit cost of {{item}}', { item: i.itemName })} type="number" min="0" step="0.01" inputMode="decimal"
-                    value={rows[i.poItemId]!.cost} onChange={(e) => setRows((r) => ({ ...r, [i.poItemId]: { ...r[i.poItemId]!, cost: e.target.value } }))} />
+                  <Input
+                    aria-label={t('Unit cost of {{item}}', { item: i.itemName })}
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    inputMode="decimal"
+                    value={rows[i.poItemId]!.cost}
+                    onChange={(e) =>
+                      setRows((r) => ({ ...r, [i.poItemId]: { ...r[i.poItemId]!, cost: e.target.value } }))
+                    }
+                  />
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        <div className="mt-4 grid gap-3 tablet:grid-cols-3">
-          <div className="space-y-1"><Label htmlFor="rcv-inv">{t('Supplier invoice no.')}</Label><Input id="rcv-inv" maxLength={30} value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} /></div>
+        <div className="tablet:grid-cols-3 mt-4 grid gap-3">
+          <div className="space-y-1">
+            <Label htmlFor="rcv-inv">{t('Supplier invoice no.')}</Label>
+            <Input id="rcv-inv" maxLength={30} value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} />
+          </div>
           <div className="space-y-1">
             <Label htmlFor="rcv-vat">{t('Input VAT on the invoice (Rs)')}</Label>
-            <Input id="rcv-vat" type="number" min="0" step="0.01" inputMode="decimal" aria-invalid={!vatValid || undefined} value={vat} onChange={(e) => setVat(e.target.value)} />
+            <Input
+              id="rcv-vat"
+              type="number"
+              min="0"
+              step="0.01"
+              inputMode="decimal"
+              aria-invalid={!vatValid || undefined}
+              value={vat}
+              onChange={(e) => setVat(e.target.value)}
+            />
           </div>
-          <div className="self-end text-end text-sm">{t('Goods value')}: <Money value={round2(total).toNumber()} className="text-lg font-semibold" /></div>
+          <div className="self-end text-end text-sm">
+            {t('Goods value')}: <Money value={round2(total).toNumber()} className="text-lg font-semibold" />
+          </div>
         </div>
         <DialogFooter>
-          <Button variant="secondary" onClick={onClose}>{t('Cancel')}</Button>
-          <Button disabled={!valid} loading={receive.isPending} onClick={() => void submit()}>{t('Receive goods')}</Button>
+          <Button variant="secondary" onClick={onClose}>
+            {t('Cancel')}
+          </Button>
+          <Button disabled={!valid} loading={receive.isPending} onClick={() => void submit()}>
+            {t('Receive goods')}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

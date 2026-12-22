@@ -26,7 +26,9 @@ export function reportError(error: unknown, context: { correlationId?: string; s
   s.withScope((scope) => {
     if (context.correlationId) scope.setTag('correlation_id', context.correlationId);
     if (context.status) scope.setTag('http_status', String(context.status));
-    s.captureException(error instanceof Error ? error : new Error(typeof error === 'string' ? error : 'Unexpected error'));
+    s.captureException(
+      error instanceof Error ? error : new Error(typeof error === 'string' ? error : 'Unexpected error'),
+    );
   });
 }
 

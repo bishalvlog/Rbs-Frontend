@@ -105,7 +105,7 @@ export function PosLayout() {
             aria-label={t('Close navigation')}
             onClick={() => setDrawer(false)}
           />
-          <aside className="bg-sidebar text-sidebar-ink relative flex h-full w-72 flex-col px-3 pt-6 pb-4">
+          <aside className="bg-sidebar text-sidebar-ink relative flex h-full w-70 flex-col px-3 pt-6 pb-4">
             <SidebarBrand />
             <SideNav collapsed={false} onNavigate={() => setDrawer(false)} />
             <SidebarUser />

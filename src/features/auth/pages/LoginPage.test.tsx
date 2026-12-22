@@ -66,7 +66,10 @@ describe('LoginPage', () => {
   it('shows when a locked account opens again (FR-AUTH-04)', async () => {
     server.use(
       http.post(apiUrl('/auth/login'), () =>
-        HttpResponse.json({ status: 423, title: 'Account locked', lockoutEnd: '2026-12-10T06:15:00Z' }, { status: 423, headers: { 'Content-Type': 'application/problem+json' } }),
+        HttpResponse.json(
+          { status: 423, title: 'Account locked', lockoutEnd: '2026-12-10T06:15:00Z' },
+          { status: 423, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
       ),
     );
     const user = userEvent.setup();

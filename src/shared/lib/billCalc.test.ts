@@ -2,8 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { changeDue, discountValue, previewBill, splitEqually, type BillLine } from './billCalc';
 
 const rates = { serviceChargePct: 10, vatPct: 13 };
-const line = (amount: number, over: Partial<BillLine> = {}): BillLine => ({ amount, serviceChargeable: true, vatable: true, ...over });
-const asStrings = (p: ReturnType<typeof previewBill>) => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v.toFixed(2)]));
+const line = (amount: number, over: Partial<BillLine> = {}): BillLine => ({
+  amount,
+  serviceChargeable: true,
+  vatable: true,
+  ...over,
+});
+const asStrings = (p: ReturnType<typeof previewBill>) =>
+  Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v.toFixed(2)]));
 
 /** These cases mirror Rbs.Tests/Unit/BillCalculatorTests.cs so the preview and the invoice can never disagree. */
 describe('previewBill (parity with the backend BillCalculator)', () => {
@@ -76,7 +82,11 @@ describe('previewBill (parity with the backend BillCalculator)', () => {
     const p = previewBill([line(0.05)], 0, { serviceChargePct: 10, vatPct: 0 });
     expect(p.serviceCharge.toFixed(2)).toBe('0.01');
     // grand total 2.5 -> 3
-    expect(previewBill([line(2.5, { serviceChargeable: false })], 0, { serviceChargePct: 0, vatPct: 0 }).grandTotal.toFixed(0)).toBe('3');
+    expect(
+      previewBill([line(2.5, { serviceChargeable: false })], 0, { serviceChargePct: 0, vatPct: 0 }).grandTotal.toFixed(
+        0,
+      ),
+    ).toBe('3');
   });
 
   it('accepts string amounts without floating point drift', () => {

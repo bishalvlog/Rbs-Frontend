@@ -17,7 +17,14 @@ export const reservationsApi = {
   tables: () => http.get<TableDto[]>('/tables'),
   create: (body: ReservationInput) => http.post<ReservationDto>('/reservations', body),
   update: (id: number, body: ReservationInput) => http.put<ReservationDto>(`/reservations/${id}`, body),
-  cancel: (id: number, refundDeposit: boolean) => http.delete<void>(`/reservations/${id}`, { params: { refundDeposit } }),
+  cancel: (id: number, refundDeposit: boolean) =>
+    http.delete<void>(`/reservations/${id}`, { params: { refundDeposit } }),
   seat: (r: ReservationDto) =>
-    http.post<OrderDto>('/orders', { orderType: 'DineIn', tableId: r.tableId, guestCount: r.partySize, customerId: r.customerId, reservationId: r.reservationId }),
+    http.post<OrderDto>('/orders', {
+      orderType: 'DineIn',
+      tableId: r.tableId,
+      guestCount: r.partySize,
+      customerId: r.customerId,
+      reservationId: r.reservationId,
+    }),
 };

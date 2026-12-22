@@ -5,6 +5,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { fieldErrors, isProblem } from '@/api/problem';
 import { FormField } from '@/shared/components/FormField';
 import { PageHeader } from '@/shared/components/PageHeader';
+import { ProfilePhotoPicker } from '@/shared/components/ProfilePhotoPicker';
 import { notify, showProblem } from '@/shared/components/ProblemToast';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
@@ -74,6 +75,17 @@ export function Component() {
           {t('Please choose a new password before you continue.')}
         </p>
       )}
+      <Card>
+        <CardHeader title={t('Profile picture')} />
+        <div className="px-5 pb-5">
+          <ProfilePhotoPicker
+            name={user.displayName}
+            photoUrl={user.photoUrl}
+            onUpload={async (file) => useAuthStore.getState().setUser(await authApi.setPhoto(file))}
+            onRemove={async () => useAuthStore.getState().setUser(await authApi.removePhoto())}
+          />
+        </div>
+      </Card>
       <Card>
         <CardHeader title={t('Change password')} />
         <form onSubmit={(e) => void savePassword(e)} className="tablet:grid-cols-3 grid gap-4 p-4" noValidate>

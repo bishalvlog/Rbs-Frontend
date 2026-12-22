@@ -27,7 +27,7 @@ export function QuantityStepper({
     >
       <button
         type="button"
-        className="text-ink grid size-11 place-items-center rounded-[9px] hover:bg-white disabled:opacity-40"
+        className="text-ink grid size-10 place-items-center rounded-[6px] hover:bg-white disabled:opacity-40 pointer-coarse:size-12"
         onClick={() => onChange(value - 1)}
         disabled={value <= min}
         aria-label={t('Decrease {{label}}', { label })}
@@ -39,7 +39,7 @@ export function QuantityStepper({
       </span>
       <button
         type="button"
-        className="text-ink grid size-11 place-items-center rounded-[9px] hover:bg-white disabled:opacity-40"
+        className="text-ink grid size-10 place-items-center rounded-[6px] hover:bg-white disabled:opacity-40 pointer-coarse:size-12"
         onClick={() => onChange(value + 1)}
         disabled={value >= max}
         aria-label={t('Increase {{label}}', { label })}

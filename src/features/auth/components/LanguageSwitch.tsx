@@ -1,13 +1,31 @@
 import { Languages } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useUiStore, type Language } from '@/stores/uiStore';
+import { showProblem } from '@/shared/components/ProblemToast';
 import { cn } from '@/shared/lib/cn';
+import { useAuthStore } from '@/stores/authStore';
+import { useUiStore, type Language } from '@/stores/uiStore';
+import { authApi } from '../api';
+
+/** Signed in: saves the choice on the user's account. Signed out (sign-in screen): it is this device's language. */
+function choose(code: Language) {
+  const { user, setUser } = useAuthStore.getState();
+  if (!user) {
+    useUiStore.getState().setDeviceLanguage(code);
+    return;
+  }
+  const previous = user.language;
+  setUser({ ...user, language: code });
+  authApi.setLanguage(code).catch((e: unknown) => {
+    const now = useAuthStore.getState().user;
+    if (now?.userId === user.userId) setUser({ ...now, language: previous });
+    showProblem(e);
+  });
+}
 
 /** English / नेपाली toggle (NFR-USE-03). */
 export function LanguageSwitch({ className, dark }: { className?: string; dark?: boolean }) {
   const { t } = useTranslation();
   const language = useUiStore((s) => s.language);
-  const setLanguage = useUiStore((s) => s.setLanguage);
   const options: [Language, string][] = [
     ['en', 'English'],
     ['ne', 'नेपाली'],
@@ -23,7 +41,7 @@ export function LanguageSwitch({ className, dark }: { className?: string; dark?:
         <button
           key={code}
           type="button"
-          onClick={() => setLanguage(code)}
+          onClick={() => choose(code)}
           aria-pressed={language === code}
           className={cn(
             'h-9 rounded-[4px] px-3 text-sm',

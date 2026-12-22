@@ -1,8 +1,9 @@
 import { Dialog as D } from 'radix-ui';
 import { X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/shared/lib/cn';
+import { apiAssetUrl } from '@/shared/lib/outletImages';
 
 /** KPI card: small label, large number in the display font, an optional coloured note (trend, occupancy). */
 export function StatCard({
@@ -24,7 +25,7 @@ export function StatCard({
   return (
     <div className={cn('shadow-card rounded-card flex flex-col gap-2 bg-white p-5', className)}>
       <div className="text-muted text-[13px] font-medium">{label}</div>
-      <div className="font-display text-[28px] leading-tight font-semibold tracking-tight tabular-nums">{value}</div>
+      <div className="font-display text-2xl leading-tight font-semibold tracking-tight tabular-nums">{value}</div>
       {note != null && <div className={cn('text-[13px] font-semibold', toneClass)}>{note}</div>}
     </div>
   );
@@ -77,7 +78,19 @@ export const initials = (name: string) =>
     .join('');
 
 /** Round avatar with initials (decorative: the name is always shown next to it). */
-export function Avatar({ name, className }: { name: string; className?: string }) {
+export function Avatar({ name, src, className }: { name: string; src?: string | null; className?: string }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const url = apiAssetUrl(src);
+  if (url && failed !== url)
+    return (
+      <img
+        src={url}
+        alt=""
+        aria-hidden
+        onError={() => setFailed(url)}
+        className={cn('bg-sidebar-raised size-9 shrink-0 rounded-full object-cover', className)}
+      />
+    );
   return (
     <span
       aria-hidden

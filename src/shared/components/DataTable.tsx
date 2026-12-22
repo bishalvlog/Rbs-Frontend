@@ -38,6 +38,9 @@ interface Props<T> {
   toolbar?: ReactNode;
 }
 
+/** A column with this id (the row's ⋯ menu) stays pinned to the right edge when the table scrolls sideways. */
+const ACTIONS = 'actions';
+
 const csvCell = (v: unknown) => {
   const s = v === null || v === undefined ? '' : String(v);
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -135,7 +138,11 @@ export function DataTable<T>({
                   {hg.headers.map((h) => {
                     const sorted = h.column.getIsSorted();
                     return (
-                      <th key={h.id} aria-sort={sorted ? (sorted === 'asc' ? 'ascending' : 'descending') : undefined}>
+                      <th
+                        key={h.id}
+                        aria-sort={sorted ? (sorted === 'asc' ? 'ascending' : 'descending') : undefined}
+                        data-sticky={h.column.id === ACTIONS ? 'end' : undefined}
+                      >
                         {h.isPlaceholder ? null : h.column.getCanSort() ? (
                           <button
                             type="button"
@@ -169,7 +176,7 @@ export function DataTable<T>({
                       <td className="px-1">
                         <button
                           type="button"
-                          className="hover:bg-canvas grid size-9 place-items-center rounded"
+                          className="hover:bg-canvas grid size-10 place-items-center rounded pointer-coarse:size-12"
                           aria-expanded={!!expanded[row.id]}
                           aria-label={t('Show details')}
                           onClick={(e) => {
@@ -182,7 +189,9 @@ export function DataTable<T>({
                       </td>
                     )}
                     {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
+                      <td key={cell.id} data-sticky={cell.column.id === ACTIONS ? 'end' : undefined}>
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </td>
                     ))}
                   </tr>
                   {renderExpanded && expanded[row.id] && (

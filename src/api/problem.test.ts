@@ -2,7 +2,10 @@ import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
 import { fieldErrors, isProblem, toProblem } from './problem';
 
 const axiosError = (status?: number, data?: unknown, statusText = '') => {
-  const response = status === undefined ? undefined : ({ status, statusText, data, headers: {}, config: { headers: new AxiosHeaders() } } as AxiosResponse);
+  const response =
+    status === undefined
+      ? undefined
+      : ({ status, statusText, data, headers: {}, config: { headers: new AxiosHeaders() } } as AxiosResponse);
   return new AxiosError('Network Error', 'ERR', undefined, undefined, response);
 };
 
@@ -39,7 +42,13 @@ describe('problem', () => {
   });
 
   it('maps validation errors to camelCase field names, first message only', () => {
-    expect(fieldErrors({ status: 400, title: 'x', errors: { Quantity: ['Too small', 'Other'], 'items[0].Price': ['Bad'], Empty: [] } })).toEqual({
+    expect(
+      fieldErrors({
+        status: 400,
+        title: 'x',
+        errors: { Quantity: ['Too small', 'Other'], 'items[0].Price': ['Bad'], Empty: [] },
+      }),
+    ).toEqual({
       quantity: 'Too small',
       'items[0].Price': 'Bad',
     });

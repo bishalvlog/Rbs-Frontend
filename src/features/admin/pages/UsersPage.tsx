@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
 import { KeyRound, LogOut, MoreHorizontal, Plus, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -7,11 +8,13 @@ import { z } from 'zod';
 import { fieldErrors, isProblem } from '@/api/problem';
 import { qk } from '@/api/queryKeys';
 import type { UserDto } from '@/api/types';
+import { authApi } from '@/features/auth';
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog';
 import { DataTable } from '@/shared/components/DataTable';
 import { FormDialog } from '@/shared/components/FormDialog';
 import { FormField, FormGrid, SwitchField } from '@/shared/components/FormField';
 import { PageHeader } from '@/shared/components/PageHeader';
+import { ProfilePhotoPicker } from '@/shared/components/ProfilePhotoPicker';
 import { notify, showProblem } from '@/shared/components/ProblemToast';
 import { Button } from '@/shared/components/ui/button';
 import { Avatar } from '@/shared/components/ui/display';
@@ -23,7 +26,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/shared/components/ui/misc';
-import { localDateTime } from '@/shared/lib/dates';
+import { localDateTime, localIsoDate, localTime } from '@/shared/lib/dates';
 import { applyServerErrors } from '@/shared/lib/formErrors';
 import { blankToNull, pinSchema, strongPassword } from '@/shared/lib/validation';
 import { useAuthStore } from '@/stores/authStore';
@@ -62,26 +65,42 @@ export function Component() {
         onRowClick={(u) => setAction({ kind: 'edit', user: u })}
         columns={[
           {
-            header: t('Username'),
-            accessorKey: 'username',
-            cell: (c) => <span className="font-medium">{c.row.original.username}</span>,
-          },
-          {
             header: t('Name'),
             accessorKey: 'displayName',
             cell: (c) => (
-              <span className="flex items-center gap-3">
-                <Avatar name={c.row.original.displayName} className="size-9 text-xs" />
-                <span className="font-semibold">{c.row.original.displayName}</span>
+              <span className="flex items-center gap-3 whitespace-nowrap">
+                <Avatar name={c.row.original.displayName} src={c.row.original.photoUrl} className="size-9 text-xs" />
+                <span>
+                  <span className="block font-semibold">{c.row.original.displayName}</span>
+                  <span className="text-muted block text-xs">{c.row.original.username}</span>
+                </span>
               </span>
             ),
           },
           { header: t('Role'), accessorKey: 'role' },
-          { header: t('Email'), accessorKey: 'email' },
+          {
+            header: t('Email'),
+            accessorKey: 'email',
+            cell: (c) => (
+              <span className="block max-w-40 truncate" title={c.row.original.email ?? undefined}>
+                {c.row.original.email}
+              </span>
+            ),
+          },
           {
             header: t('Last sign-in'),
             accessorKey: 'lastLoginAt',
-            cell: (c) => (c.row.original.lastLoginAt ? localDateTime(c.row.original.lastLoginAt) : '—'),
+            cell: (c) => {
+              const at = c.row.original.lastLoginAt;
+              return at ? (
+                <span className="whitespace-nowrap">
+                  <span className="block">{localIsoDate(at)}</span>
+                  <span className="text-muted block text-xs">{localTime(at)}</span>
+                </span>
+              ) : (
+                '—'
+              );
+            },
           },
           {
             header: t('Status'),
@@ -90,7 +109,7 @@ export function Component() {
               const u = c.row.original;
               const locked = u.lockoutEnd && new Date(u.lockoutEnd) > new Date();
               return (
-                <span className="flex flex-wrap gap-1">
+                <span className="flex items-center gap-1 whitespace-nowrap">
                   <Badge tone={u.isActive ? 'success' : 'neutral'}>{u.isActive ? t('Active') : t('Inactive')}</Badge>
                   {locked && (
                     <Badge tone="danger">{t('Locked until {{time}}', { time: localDateTime(u.lockoutEnd!) })}</Badge>
@@ -269,6 +288,14 @@ function EditUserDialog({ user, isSelf, onClose }: { user: UserDto; isSelf: bool
   });
   const e = form.formState.errors;
   const msg = (m?: string) => (m ? t(m) : undefined);
+  const qc = useQueryClient();
+  const [photoUrl, setPhotoUrl] = useState(user.photoUrl);
+  // the picture is saved at once, apart from the form; the list and (for oneself) the top bar pick it up
+  const afterPhoto = async (saved: UserDto) => {
+    setPhotoUrl(saved.photoUrl);
+    await qc.invalidateQueries({ queryKey: qk.users });
+    if (isSelf) useAuthStore.getState().setUser(await authApi.me());
+  };
   const submit = form.handleSubmit(async (v) => {
     try {
       await save.mutateAsync({
@@ -291,6 +318,12 @@ function EditUserDialog({ user, isSelf, onClose }: { user: UserDto; isSelf: bool
       onSubmit={(ev) => void submit(ev)}
       onClose={onClose}
     >
+      <ProfilePhotoPicker
+        name={user.displayName}
+        photoUrl={photoUrl}
+        onUpload={async (file) => afterPhoto(await adminApi.users.setPhoto(user.userId, file))}
+        onRemove={async () => afterPhoto(await adminApi.users.removePhoto(user.userId))}
+      />
       <FormGrid>
         <FormField label={t('Email')} error={msg(e.email?.message)}>
           <Input type="email" {...form.register('email')} />

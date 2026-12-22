@@ -38,7 +38,7 @@ const quickCash = (amount: number) => {
 
 /**
  * Tender panel (FR-PAY-01 to 03). The usual case is one tap: pick Cash or QR, enter what was received, pay.
- * "Split payment" opens the amount field for a part payment; the bill stays open until the balance is zero.
+ * "Split" opens the amount field for a part payment; the bill stays open until the balance is zero.
  */
 export function TenderPanel({ bill, onSettled }: { bill: BillDto; onSettled: (bill: BillDto) => void }) {
   const { t } = useTranslation();
@@ -97,7 +97,7 @@ export function TenderPanel({ bill, onSettled }: { bill: BillDto; onSettled: (bi
         referenceNo: needsReference ? reference.trim() : null,
       });
       if (res.balance <= 0) onSettled(res);
-      else setSplit(true); // keep the amount field open for the next part
+      else setSplit(true);
       return true;
     } catch (e) {
       showProblem(e);
@@ -128,6 +128,12 @@ export function TenderPanel({ bill, onSettled }: { bill: BillDto; onSettled: (bi
 
   return (
     <div className="space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-base font-semibold">{t('Take payment')}</h2>
+        <Button size="sm" variant="ghost" onClick={toggleSplit}>
+          {split ? t('Full amount') : t('Split')}
+        </Button>
+      </div>
       <div
         className={cn('grid gap-2', methods.length > 2 ? 'grid-cols-3' : 'grid-cols-2')}
         role="radiogroup"
@@ -143,7 +149,6 @@ export function TenderPanel({ bill, onSettled }: { bill: BillDto; onSettled: (bi
               aria-checked={method === m}
               onClick={() => {
                 setMethod(m);
-                // QR: show the code to the customer straight away
                 if (m === 'FonepayQr') setQrOpen(true);
               }}
               className={cn(
@@ -171,38 +176,27 @@ export function TenderPanel({ bill, onSettled }: { bill: BillDto; onSettled: (bi
         </p>
       )}
 
-      {/* What this payment covers: the whole balance unless the cashier splits it. */}
-      <div className="flex items-center justify-between gap-2">
-        {split ? (
-          <div className="flex-1 space-y-1">
-            <Label htmlFor="pay-amount">{t('Amount')}</Label>
-            <Input
-              id="pay-amount"
-              inputMode="decimal"
-              value={amount}
-              onFocus={() => setFocus('amount')}
-              onChange={(e) => setAmount(e.target.value)}
-              onKeyDown={onEnter}
-              className="text-right text-lg tabular-nums"
-              aria-invalid={!!errors.amount}
-              aria-describedby="pay-amount-err"
-            />
-            {errors.amount && (
-              <p id="pay-amount-err" className="text-danger text-xs">
-                {t(errors.amount)}
-              </p>
-            )}
-          </div>
-        ) : (
-          <div>
-            <p className="text-muted text-xs">{t('To pay')}</p>
-            <Money value={Number(amount) || 0} className="text-2xl font-bold" />
-          </div>
-        )}
-        <Button size="sm" variant="ghost" onClick={toggleSplit} className="self-start">
-          {split ? t('Pay full amount') : t('Split payment')}
-        </Button>
-      </div>
+      {split && (
+        <div className="space-y-1">
+          <Label htmlFor="pay-amount">{t('Amount')}</Label>
+          <Input
+            id="pay-amount"
+            inputMode="decimal"
+            value={amount}
+            onFocus={() => setFocus('amount')}
+            onChange={(e) => setAmount(e.target.value)}
+            onKeyDown={onEnter}
+            className="text-right text-lg tabular-nums"
+            aria-invalid={!!errors.amount}
+            aria-describedby="pay-amount-err"
+          />
+          {errors.amount && (
+            <p id="pay-amount-err" className="text-danger text-xs">
+              {t(errors.amount)}
+            </p>
+          )}
+        </div>
+      )}
 
       {method === 'Cash' && (
         <>
@@ -213,7 +207,6 @@ export function TenderPanel({ bill, onSettled }: { bill: BillDto; onSettled: (bi
               inputMode="decimal"
               value={tendered}
               autoFocus
-              placeholder={String(Number(amount) || '')}
               onFocus={() => setFocus('tendered')}
               onChange={(e) => setTendered(e.target.value)}
               onKeyDown={onEnter}
@@ -274,7 +267,6 @@ export function TenderPanel({ bill, onSettled }: { bill: BillDto; onSettled: (bi
               {t('No QR picture yet. An admin can upload it in Settings > General > Payment methods.')}
             </p>
           )}
-          {/* The bill's own totals: any discount is already taken off by the server. */}
           <dl className="mt-4 space-y-1 text-sm" aria-label={t('Amount to pay')}>
             {bill.discountAmount > 0 && (
               <div className="flex justify-between">
@@ -314,7 +306,7 @@ export function TenderPanel({ bill, onSettled }: { bill: BillDto; onSettled: (bi
               loading={add.isPending}
               onClick={() => void pay().then((ok) => ok && setQrOpen(false))}
             >
-              {t('Payment received')} · {settles ? t('Pay and print') : t('Add payment')}
+              {settles ? t('Pay & print') : t('Add payment')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -351,14 +343,14 @@ export function TenderPanel({ bill, onSettled }: { bill: BillDto; onSettled: (bi
       {!online && <p className="text-danger text-sm">{t('Payments need the connection to the server.')}</p>}
 
       <Button
-        size="lg"
-        className="h-14 w-full text-base"
+        size="xl"
+        className="w-full"
         disabled={!canPay}
         loading={add.isPending}
         onClick={() => void pay()}
         title="F8"
       >
-        {settles ? t('Pay and print') : t('Add payment')} Â· <Money value={Number(amount) || 0} /> Â· F8
+        {settles ? t('Pay & print') : t('Add payment')} · <Money value={Number(amount) || 0} /> · F8
       </Button>
     </div>
   );

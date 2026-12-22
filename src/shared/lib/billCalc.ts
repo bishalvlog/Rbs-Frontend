@@ -56,7 +56,12 @@ export function previewBill(lines: BillLine[], billDiscount: DecimalInput, rates
 
   const sumNets = (pick: (l: BillLine) => boolean) => lines.reduce((s, l, i) => (pick(l) ? s.plus(nets[i]!) : s), zero);
 
-  const serviceCharge = round2(sumNets((l) => l.serviceChargeable).times(keep).times(scPct).div(100));
+  const serviceCharge = round2(
+    sumNets((l) => l.serviceChargeable)
+      .times(keep)
+      .times(scPct)
+      .div(100),
+  );
   const vatableNet = round2(sumNets((l) => l.vatable).times(keep));
   const taxable = vatableNet.plus(serviceCharge);
   const exempt = net.minus(vatableNet);
@@ -80,7 +85,12 @@ export function previewBill(lines: BillLine[], billDiscount: DecimalInput, rates
 }
 
 /** Resolves a percentage or flat discount against a base, applying the scheme cap (mirrors BillCalculator.DiscountValue). */
-export function discountValue(isPercentage: boolean, value: DecimalInput, base: DecimalInput, cap?: DecimalInput | null): D {
+export function discountValue(
+  isPercentage: boolean,
+  value: DecimalInput,
+  base: DecimalInput,
+  cap?: DecimalInput | null,
+): D {
   const v = dec(value);
   if (v.isNegative()) throw new RangeError('Discount cannot be negative.');
   let amount = isPercentage ? round2(dec(base).times(v).div(100)) : v;

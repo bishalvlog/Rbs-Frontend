@@ -30,6 +30,10 @@ export function useKitchenHub(station: string) {
         if (useUiStore.getState().kdsSound) playChime();
       },
     },
-    { enabled: true, query: { station: station || undefined }, onResync: () => void qc.invalidateQueries({ queryKey: key }) },
+    {
+      enabled: true,
+      query: { station: station || undefined },
+      onResync: () => void qc.invalidateQueries({ queryKey: key }),
+    },
   );
 }

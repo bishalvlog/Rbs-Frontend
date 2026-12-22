@@ -121,7 +121,7 @@ function UserMenu() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" className="gap-2 ps-1.5">
-            <Avatar name={user.displayName} className="size-8 text-xs" />
+            <Avatar name={user.displayName} src={user.photoUrl} className="size-8 text-xs" />
             <span className="tablet:inline hidden max-w-36 truncate">{user.displayName}</span>
             <ChevronDown className="size-4" aria-hidden />
           </Button>
@@ -182,7 +182,12 @@ export function TopBar({
 }) {
   const { t } = useTranslation();
   return (
-    <header className={cn('border-divider flex h-16 shrink-0 items-center gap-3 border-b bg-white px-4', className)}>
+    <header
+      className={cn(
+        'border-divider tablet:h-16 flex h-14 shrink-0 items-center gap-3 border-b bg-white px-4',
+        className,
+      )}
+    >
       {onMenu && (
         <Button size="icon" variant="ghost" aria-label={t('Open navigation')} onClick={onMenu} className="pos:hidden">
           <MenuIcon />

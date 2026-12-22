@@ -26,7 +26,9 @@ describe('api client', () => {
         return HttpResponse.json({ accessToken: 'new-token', expiresAt: '2026-12-10T11:00:00Z', user: me() });
       }),
       msw.get(apiUrl('/tables'), ({ request }) =>
-        request.headers.get('authorization') === 'Bearer new-token' ? HttpResponse.json([{ tableId: 1 }]) : new HttpResponse(null, { status: 401 }),
+        request.headers.get('authorization') === 'Bearer new-token'
+          ? HttpResponse.json([{ tableId: 1 }])
+          : new HttpResponse(null, { status: 401 }),
       ),
     );
     await expect(http.get('/tables')).resolves.toEqual([{ tableId: 1 }]);
@@ -45,10 +47,15 @@ describe('api client', () => {
   it('does not treat a wrong manager PIN as an expired session', async () => {
     let refreshes = 0;
     server.use(
-      msw.post(apiUrl('/auth/refresh'), () => ((refreshes++), HttpResponse.json({}))),
-      msw.post(apiUrl('/auth/verify-pin'), () => HttpResponse.json({ status: 401, title: 'Unauthorized', detail: 'Incorrect PIN.' }, { status: 401 })),
+      msw.post(apiUrl('/auth/refresh'), () => (refreshes++, HttpResponse.json({}))),
+      msw.post(apiUrl('/auth/verify-pin'), () =>
+        HttpResponse.json({ status: 401, title: 'Unauthorized', detail: 'Incorrect PIN.' }, { status: 401 }),
+      ),
     );
-    await expect(http.post('/auth/verify-pin', { pin: '0000' })).rejects.toMatchObject({ status: 401, detail: 'Incorrect PIN.' });
+    await expect(http.post('/auth/verify-pin', { pin: '0000' })).rejects.toMatchObject({
+      status: 401,
+      detail: 'Incorrect PIN.',
+    });
     expect(refreshes).toBe(0);
     expect(useAuthStore.getState().user).not.toBeNull();
   });

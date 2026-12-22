@@ -17,7 +17,15 @@ export function Component() {
   const [editing, setEditing] = useState<{ supplier?: SupplierDto } | null>(null);
   return (
     <div>
-      <PageHeader title={t('Purchasing')} actions={<Button onClick={() => setEditing({})}><Plus />{t('New supplier')}</Button>} />
+      <PageHeader
+        title={t('Purchasing')}
+        actions={
+          <Button onClick={() => setEditing({})}>
+            <Plus />
+            {t('New supplier')}
+          </Button>
+        }
+      />
       <PurchasingTabs />
       <DataTable<SupplierDto>
         data={list.data}
@@ -28,7 +36,11 @@ export function Component() {
         emptyTitle={t('No suppliers yet')}
         onRowClick={(s) => setEditing({ supplier: s })}
         columns={[
-          { header: t('Name'), accessorKey: 'name', cell: (c) => <span className="font-medium">{c.row.original.name}</span> },
+          {
+            header: t('Name'),
+            accessorKey: 'name',
+            cell: (c) => <span className="font-medium">{c.row.original.name}</span>,
+          },
           { header: t('Contact person'), accessorKey: 'contactPerson' },
           { header: t('Phone'), accessorKey: 'phone' },
           { header: t('Email'), accessorKey: 'email' },
@@ -38,7 +50,9 @@ export function Component() {
             accessorKey: 'isActive',
             cell: (c) => (
               <span className="flex gap-1">
-                <Badge tone={c.row.original.isActive ? 'success' : 'neutral'}>{c.row.original.isActive ? t('Active') : t('Inactive')}</Badge>
+                <Badge tone={c.row.original.isActive ? 'success' : 'neutral'}>
+                  {c.row.original.isActive ? t('Active') : t('Inactive')}
+                </Badge>
                 {c.row.original.allOutlets && <Badge tone="info">{t('All outlets')}</Badge>}
               </span>
             ),

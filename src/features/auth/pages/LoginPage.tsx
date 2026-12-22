@@ -110,22 +110,33 @@ export function Component() {
             aria-hidden
             className="absolute top-10 -right-28 size-[420px] opacity-90"
           >
-            <circle cx="100" cy="100" r="96" stroke="var(--color-sidebar-line)" strokeWidth="2" />
-            <circle cx="100" cy="100" r="70" stroke="var(--color-sidebar-line)" strokeWidth="2" />
-            <path d="M40 104h120a60 60 0 0 1-120 0Z" fill="var(--color-accent)" />
-            <path
-              d="M78 84c0-8 6-11 6-20M100 84c0-8 6-11 6-20M122 84c0-8 6-11 6-20"
-              stroke="var(--color-accent)"
-              strokeWidth="5"
-              strokeLinecap="round"
-            />
+            <g className="animate-breathe origin-center [transform-box:fill-box]">
+              <circle cx="100" cy="100" r="96" stroke="var(--color-sidebar-line)" strokeWidth="2" />
+            </g>
+            <g className="animate-breathe origin-center [animation-delay:-4s] [transform-box:fill-box]">
+              <circle cx="100" cy="100" r="70" stroke="var(--color-sidebar-line)" strokeWidth="2" />
+            </g>
+            <g className="animate-float">
+              <path d="M40 104h120a60 60 0 0 1-120 0Z" fill="var(--color-accent)" />
+              {[78, 100, 122].map((x, i) => (
+                <path
+                  key={x}
+                  d={`M${x} 84c0-8 6-11 6-20`}
+                  stroke="var(--color-accent)"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  className="animate-steam"
+                  style={{ animationDelay: `${i * 0.45}s` }}
+                />
+              ))}
+            </g>
           </svg>
         )}
         <div className="font-display relative flex items-center gap-3 text-2xl font-bold">
           {brandMark}
           {t('Restaurant Billing System')}
         </div>
-        <div className="relative mt-auto max-w-lg">
+        <div className="animate-fade-up relative mt-auto max-w-lg [animation-delay:150ms]">
           <p className="text-accent text-[13px] font-semibold tracking-[0.12em] uppercase">
             {t('Restaurant billing & POS')}
           </p>
@@ -138,7 +149,7 @@ export function Component() {
             )}
           </p>
         </div>
-        <div className="relative flex flex-wrap items-center gap-3">
+        <div className="animate-fade-up relative flex flex-wrap items-center gap-3 [animation-delay:300ms]">
           {[t('IRD-ready VAT bills'), t('Kitchen display'), t('Nepali and English')].map((f) => (
             <span key={f} className="rounded-full bg-white/8 px-3.5 py-2 text-[13px]">
               {f}
@@ -148,7 +159,7 @@ export function Component() {
         </div>
       </aside>
       <main className="flex items-center justify-center px-6 py-12">
-        <div className="w-full max-w-[400px]">
+        <div className="animate-fade-up w-full max-w-[400px]">
           <div className="tablet:hidden mb-8 flex items-center justify-between">
             {brandMark}
             <LanguageSwitch />
@@ -188,7 +199,7 @@ export function Component() {
                   <button
                     type="button"
                     onClick={() => setShow((s) => !s)}
-                    className="text-muted absolute top-7 right-0.5 grid size-11 place-items-center"
+                    className="text-muted absolute top-7 right-0.5 grid size-10 place-items-center pointer-coarse:size-12"
                     aria-label={show ? t('Hide password') : t('Show password')}
                     aria-pressed={show}
                   >

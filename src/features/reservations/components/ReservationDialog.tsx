@@ -136,7 +136,7 @@ export function ReservationDialog({
                 <option value="">{t('Assign later')}</option>
                 {tables.map((x) => (
                   <option key={x.tableId} value={x.tableId}>
-                    {x.tableNo} Ãƒâ€šÃ‚Â· {x.area} ({x.capacity})
+                    {x.tableNo} Ãƒâ€šÃ‚· {x.area} ({x.capacity})
                   </option>
                 ))}
               </Select>

@@ -21,7 +21,7 @@ describe('TenderPanel', () => {
     const user = userEvent.setup();
     renderWithProviders(<TenderPanel bill={bill()} onSettled={onSettled} />);
 
-    const pay = screen.getByRole('button', { name: /pay and print/i });
+    const pay = screen.getByRole('button', { name: /pay & print/i });
     expect(pay).toBeDisabled(); // no cash entered yet
 
     await user.type(screen.getByLabelText('Cash received', { selector: 'input' }), '1000');
@@ -39,7 +39,7 @@ describe('TenderPanel', () => {
     renderWithProviders(<TenderPanel bill={bill()} onSettled={vi.fn()} />);
     await user.type(screen.getByLabelText('Cash received', { selector: 'input' }), '900');
     expect(screen.getByText('Cash received is less than the amount')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /pay and print/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /pay & print/i })).toBeDisabled();
   });
 
   it('offers only Cash and QR, and records a QR part payment without the cashier typing a reference', async () => {
@@ -55,7 +55,7 @@ describe('TenderPanel', () => {
     renderWithProviders(<TenderPanel bill={bill()} onSettled={onSettled} />);
 
     expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual(['Cash', 'QR']);
-    await user.click(screen.getByRole('button', { name: 'Split payment' }));
+    await user.click(screen.getByRole('button', { name: 'Split' }));
     const amount = screen.getByLabelText('Amount', { selector: 'input' });
     await user.clear(amount);
     await user.type(amount, '500');
@@ -64,7 +64,7 @@ describe('TenderPanel', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Scan to pay' });
     expect(within(dialog).getByText('To pay now').nextSibling).toHaveTextContent('Rs. 500.00');
     expect(screen.queryByLabelText('Reference no.')).not.toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: /payment received/i }));
+    await user.click(within(dialog).getByRole('button', { name: 'Add payment' }));
 
     await waitFor(() =>
       expect(body).toEqual({ method: 'FonepayQr', amount: 500, tenderedAmount: null, referenceNo: null }),
@@ -78,7 +78,7 @@ describe('TenderPanel', () => {
     renderWithProviders(<TenderPanel bill={bill()} onSettled={vi.fn()} />);
     await user.click(screen.getByRole('button', { name: 'Exact' }));
     expect(screen.getByLabelText('Cash received', { selector: 'input' })).toHaveValue('949');
-    expect(screen.getByRole('button', { name: /pay and print/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /pay & print/i })).toBeEnabled();
   });
   it('reuses the idempotency key when the same payment is retried after a network error', async () => {
     const keys: (string | null)[] = [];
@@ -96,9 +96,9 @@ describe('TenderPanel', () => {
     const user = userEvent.setup();
     renderWithProviders(<TenderPanel bill={bill()} onSettled={onSettled} />);
     await user.type(screen.getByLabelText('Cash received', { selector: 'input' }), '949');
-    await user.click(screen.getByRole('button', { name: /pay and print/i }));
+    await user.click(screen.getByRole('button', { name: /pay & print/i }));
     await waitFor(() => expect(calls).toBe(1));
-    await user.click(screen.getByRole('button', { name: /pay and print/i }));
+    await user.click(screen.getByRole('button', { name: /pay & print/i }));
     await waitFor(() => expect(onSettled).toHaveBeenCalled());
     expect(keys[0]).toBe(keys[1]);
   });

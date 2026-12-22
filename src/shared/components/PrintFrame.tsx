@@ -40,7 +40,13 @@ export function PrintFrame() {
 
   return (
     <>
-      <iframe ref={frame} title="print" aria-hidden tabIndex={-1} className="pointer-events-none fixed -left-[9999px] h-0 w-0 border-0" />
+      <iframe
+        ref={frame}
+        title="print"
+        aria-hidden
+        tabIndex={-1}
+        className="pointer-events-none fixed -left-[9999px] h-0 w-0 border-0"
+      />
       {body && doc && createPortal(doc.content, body)}
     </>
   );

@@ -5110,6 +5110,10 @@ export interface components {
             mustChangePassword: boolean;
             hasPin: boolean;
             outlets: components["schemas"]["OutletRef"][];
+            /** Signed link to the profile picture, null when there is none. */
+            photoUrl?: string | null;
+            /** The user's own screen language ("en" or "ne"), null until they pick one. */
+            language?: string | null;
         };
         MenuCategoryDto: {
             /** Format: int32 */
@@ -5991,6 +5995,8 @@ export interface components {
             lockoutEnd?: string | null;
             /** Format: int32 */
             outletId: number;
+            /** Signed link to the profile picture, null when there is none. */
+            photoUrl?: string | null;
         };
         VerifyPinRequest: {
             /** Format: int32 */

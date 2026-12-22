@@ -92,7 +92,7 @@ export function MenuGrid({
               <button
                 type="button"
                 onClick={() => onRemove(item)}
-                className="text-ink shadow-card hover:bg-canvas absolute top-3 left-3 grid size-11 place-items-center rounded-full bg-white"
+                className="text-ink shadow-card hover:bg-canvas absolute top-3 left-3 grid size-10 place-items-center rounded-full bg-white pointer-coarse:size-12"
                 aria-label={t('Take one {{name}} off the ticket', { name: item.name })}
               >
                 <Minus className="size-5" aria-hidden />

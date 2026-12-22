@@ -3,7 +3,10 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { applyServerErrors } from './formErrors';
 
-vi.mock('sonner', async (orig) => ({ ...(await orig<typeof import('sonner')>()), toast: Object.assign(vi.fn(), { error: vi.fn(), warning: vi.fn(), success: vi.fn(), info: vi.fn() }) }));
+vi.mock('sonner', async (orig) => ({
+  ...(await orig<typeof import('sonner')>()),
+  toast: Object.assign(vi.fn(), { error: vi.fn(), warning: vi.fn(), success: vi.fn(), info: vi.fn() }),
+}));
 
 const setup = () => renderHook(() => useForm({ defaultValues: { name: '', price: 0 } })).result;
 
@@ -12,7 +15,13 @@ describe('applyServerErrors', () => {
 
   it('puts 400 field errors next to the matching inputs', () => {
     const form = setup();
-    act(() => applyServerErrors(form.current, { status: 400, title: 'One or more validation errors occurred.', errors: { Name: ['Name is required'] } }));
+    act(() =>
+      applyServerErrors(form.current, {
+        status: 400,
+        title: 'One or more validation errors occurred.',
+        errors: { Name: ['Name is required'] },
+      }),
+    );
     expect(form.current.getFieldState('name').error?.message).toBe('Name is required');
     expect(toast.error).not.toHaveBeenCalled();
   });

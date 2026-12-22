@@ -33,7 +33,15 @@ export const useAuthStore = create<AuthState>()((set) => ({
   setOutlet: (outletId) => set({ outletId }),
   setReady: () => set({ ready: true }),
   logout: (reason = 'manual') =>
-    set({ accessToken: null, expiresAt: null, user: null, permissions: [], outletId: null, ready: true, logoutReason: reason }),
+    set({
+      accessToken: null,
+      expiresAt: null,
+      user: null,
+      permissions: [],
+      outletId: null,
+      ready: true,
+      logoutReason: reason,
+    }),
 }));
 
 export const hasPerm = (perm: string) => useAuthStore.getState().permissions.includes(perm);

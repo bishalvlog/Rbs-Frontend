@@ -13,7 +13,11 @@ export function BsMonthPicker({ value, onChange }: { value: string; onChange: (v
       <div className="space-y-1">
         <Label htmlFor="bs-year">{t('Year (BS)')}</Label>
         <Select id="bs-year" value={y} onChange={(e) => onChange(`${e.target.value}-${m}`)} className="w-28">
-          {years.map((x) => <option key={x} value={x}>{x}</option>)}
+          {years.map((x) => (
+            <option key={x} value={x}>
+              {x}
+            </option>
+          ))}
         </Select>
       </div>
       <div className="space-y-1">
@@ -21,7 +25,11 @@ export function BsMonthPicker({ value, onChange }: { value: string; onChange: (v
         <Select id="bs-month" value={m} onChange={(e) => onChange(`${y}-${e.target.value}`)} className="w-40">
           {BS_MONTHS.map((name, i) => {
             const v = String(i + 1).padStart(2, '0');
-            return <option key={v} value={v}>{t(name)}</option>;
+            return (
+              <option key={v} value={v}>
+                {t(name)}
+              </option>
+            );
           })}
         </Select>
       </div>

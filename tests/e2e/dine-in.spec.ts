@@ -39,7 +39,7 @@ test('dine-in: order, KOT to the kitchen, bill, pay cash with change', async ({ 
 
   await page.getByRole('button', { name: 'Rs. 1,000.00' }).click();
   await expect(page.getByText('Change due').locator('..')).toContainText('Rs. 168.00');
-  await page.getByRole('button', { name: /Pay and print/ }).click();
+  await page.getByRole('button', { name: /Pay & print/ }).click();
   await expect(page.getByText('Paid', { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('list', { name: 'Payments' })).toContainText('change Rs. 168.00');
   await expect(page.getByText('Balance due').locator('..')).toContainText('Rs. 0.00');
@@ -63,7 +63,7 @@ test('split tender: part by card with a reference, the rest in cash', async ({ p
 
   await page.getByRole('radio', { name: 'Cash' }).click();
   await page.getByRole('textbox', { name: 'Cash received' }).fill('332');
-  await page.getByRole('button', { name: /Pay and print/ }).click();
+  await page.getByRole('button', { name: /Pay & print/ }).click();
   await expect(page.getByText('Balance due').locator('..')).toContainText('Rs. 0.00');
   const payments = page.getByRole('list', { name: 'Payments' });
   await expect(payments).toContainText('Card');

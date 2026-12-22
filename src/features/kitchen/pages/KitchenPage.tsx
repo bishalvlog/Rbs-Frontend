@@ -137,7 +137,7 @@ export function Component() {
     <div className="bg-kds-screen text-kds-text flex min-h-dvh flex-col">
       <header className="tablet:px-8 flex flex-wrap items-end gap-3 px-4 pt-6 pb-2">
         <div className="me-4">
-          <h1 className="font-display text-[28px] leading-tight font-semibold tracking-tight text-white">
+          <h1 className="font-display text-2xl leading-tight font-semibold tracking-tight text-white">
             {t('Kitchen display')}
           </h1>
           <p className="text-sidebar-muted mt-1 text-sm">{t('Bump a ticket to move it to the next stage')}</p>
@@ -182,40 +182,42 @@ export function Component() {
             </button>
           ))}
         </nav>
-        <span className="ml-auto flex items-center gap-2 text-sm">
-          <span
-            className={cn('size-2.5 rounded-full', live ? 'bg-kds-dot-ready' : 'bg-accent animate-pulse')}
-            aria-hidden
-          />
-          {live ? t('Live') : t('Reconnecting…')}
-        </span>
-        <button
-          type="button"
-          onClick={() => setSound(!sound)}
-          className="bg-kds-column tap-target hover:bg-white/10"
-          aria-pressed={sound}
-          aria-label={sound ? t('Mute chime') : t('Turn chime on')}
-        >
-          {sound ? <Bell className="size-5" /> : <BellOff className="size-5" />}
-        </button>
-        {leaveTo && (
+        <div className="ms-auto flex items-center gap-2">
+          <span className="me-1 flex items-center gap-2 text-sm">
+            <span
+              className={cn('size-2.5 rounded-full', live ? 'bg-kds-dot-ready' : 'bg-accent animate-pulse')}
+              aria-hidden
+            />
+            {live ? t('Live') : t('Reconnecting…')}
+          </span>
           <button
             type="button"
-            onClick={() => navigate(leaveTo)}
+            onClick={() => setSound(!sound)}
             className="bg-kds-column tap-target hover:bg-white/10"
-            aria-label={leaveTo === '/tables' ? t('Tables') : t('Home')}
+            aria-pressed={sound}
+            aria-label={sound ? t('Mute chime') : t('Turn chime on')}
           >
-            <House className="size-5" />
+            {sound ? <Bell className="size-5" /> : <BellOff className="size-5" />}
           </button>
-        )}
-        <button
-          type="button"
-          onClick={() => navigate('/profile')}
-          className="bg-kds-column tap-target hover:bg-white/10"
-          aria-label={t('My profile')}
-        >
-          <UserRound className="size-5" />
-        </button>
+          {leaveTo && (
+            <button
+              type="button"
+              onClick={() => navigate(leaveTo)}
+              className="bg-kds-column tap-target hover:bg-white/10"
+              aria-label={leaveTo === '/tables' ? t('Tables') : t('Home')}
+            >
+              <House className="size-5" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => navigate('/profile')}
+            className="bg-kds-column tap-target hover:bg-white/10"
+            aria-label={t('My profile')}
+          >
+            <UserRound className="size-5" />
+          </button>
+        </div>
       </div>
       {stations.error && (
         <KdsError

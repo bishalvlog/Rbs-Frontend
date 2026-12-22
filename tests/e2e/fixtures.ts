@@ -113,7 +113,7 @@ export async function generateBill(page: Page, orderNo: string) {
     .getByRole('button', { name: /Generate bill/ })
     .click();
   await page.waitForURL(/\/billing\/\d+$/);
-  await expect(page.getByText('Balance due').locator('..')).toContainText('Rs. 832.00');
+  await expect(page.getByText('Grand total').locator('..')).toContainText('Rs. 832.00');
 }
 
 /** Cashier: rings up a takeaway (no table needed), sends the KOT and generates its bill. */

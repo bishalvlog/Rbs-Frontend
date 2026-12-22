@@ -22,22 +22,51 @@ export function Component() {
   const [adding, setAdding] = useState(false);
   return (
     <div>
-      <PageHeader title={t('Customers')} actions={<Button onClick={() => setAdding(true)}><UserPlus />{t('New customer')}</Button>} />
+      <PageHeader
+        title={t('Customers')}
+        actions={
+          <Button onClick={() => setAdding(true)}>
+            <UserPlus />
+            {t('New customer')}
+          </Button>
+        }
+      />
       <DataTable<CustomerDto>
         data={list.data?.items}
         loading={list.isLoading}
         error={list.error}
         csvName="customers"
         onRowClick={(c) => navigate(`/customers/${c.customerId}`)}
-        paging={{ page, pageSize: 25, total: list.data?.total ?? 0, onPageChange: (p) => setParams({ q: search, page: String(p) }) }}
-        toolbar={<SearchBox value={search} onChange={(q) => setParams({ q, page: '1' })} placeholder={t('Search by phone or name')} className="w-72" />}
+        paging={{
+          page,
+          pageSize: 25,
+          total: list.data?.total ?? 0,
+          onPageChange: (p) => setParams({ q: search, page: String(p) }),
+        }}
+        toolbar={
+          <SearchBox
+            value={search}
+            onChange={(q) => setParams({ q, page: '1' })}
+            placeholder={t('Search by phone or name')}
+            className="w-72"
+          />
+        }
         columns={[
           { header: t('Name'), accessorKey: 'fullName' },
           { header: t('Phone'), accessorKey: 'phone' },
           { header: t('Email'), accessorKey: 'email' },
           { header: t('PAN'), accessorKey: 'panNo' },
           { header: t('Points'), accessorKey: 'loyaltyPoints' },
-          { header: t('Credit due'), accessorKey: 'creditOutstanding', cell: (c) => (c.row.original.creditOutstanding ? <Money value={c.row.original.creditOutstanding} className="text-danger" /> : '') },
+          {
+            header: t('Credit due'),
+            accessorKey: 'creditOutstanding',
+            cell: (c) =>
+              c.row.original.creditOutstanding ? (
+                <Money value={c.row.original.creditOutstanding} className="text-danger" />
+              ) : (
+                ''
+              ),
+          },
         ]}
       />
       {adding && <CustomerFormDialog onClose={() => setAdding(false)} />}

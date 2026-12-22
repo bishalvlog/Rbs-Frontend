@@ -71,7 +71,7 @@ export function SidebarUser({ collapsed = false }: { collapsed?: boolean }) {
     );
   return (
     <div className="rounded-input mt-2 flex items-center gap-2.5 bg-white/6 p-2.5">
-      <Avatar name={user.displayName} />
+      <Avatar name={user.displayName} src={user.photoUrl} />
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-semibold">{user.displayName}</div>
         <div className="text-sidebar-muted truncate text-xs">{t(user.role)}</div>

@@ -28,9 +28,12 @@ export interface TxnFilter {
 }
 
 export const inventoryApi = {
-  items: (search: string, lowOnly: boolean) => http.get<InventoryItemDto[]>('/inventory/items', { params: { search: search || undefined, lowOnly } }),
+  items: (search: string, lowOnly: boolean) =>
+    http.get<InventoryItemDto[]>('/inventory/items', { params: { search: search || undefined, lowOnly } }),
   save: (id: number | undefined, body: InventoryItemInput) =>
-    id ? http.put<InventoryItemDto>(`/inventory/items/${id}`, body) : http.post<InventoryItemDto>('/inventory/items', body),
+    id
+      ? http.put<InventoryItemDto>(`/inventory/items/${id}`, body)
+      : http.post<InventoryItemDto>('/inventory/items', body),
   adjust: (body: AdjustmentInput) => http.post<InventoryItemDto>('/stock/adjustments', body),
   transactions: (f: TxnFilter) => http.get<Paged<StockTransactionDto>>('/stock/transactions', { params: f }),
 };

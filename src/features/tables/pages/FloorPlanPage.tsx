@@ -57,7 +57,7 @@ export function Component() {
     <div className="tablet:p-8 space-y-5 p-4">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-[28px] leading-tight font-semibold tracking-tight">{t('Floor plan')}</h1>
+          <h1 className="font-display text-2xl leading-tight font-semibold tracking-tight">{t('Floor plan')}</h1>
           <p className="text-muted mt-1 text-sm">
             {t('{{n}} of {{total}} tables in use', { n: inUse, total: all.length })}
             {reservations > 0 && ` · ${t('{{n}} upcoming reservations', { n: reservations })}`}
@@ -104,7 +104,7 @@ export function Component() {
         aria-label={t('Tables in {{area}}', { area })}
         className="shadow-card rounded-[20px] bg-white bg-[radial-gradient(#e6e3dc_1px,transparent_1px)] bg-size-[20px_20px] p-7"
       >
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-5">
+        <ul className="tablet:grid-cols-[repeat(auto-fill,minmax(132px,1fr))] tablet:gap-5 grid grid-cols-[repeat(auto-fill,minmax(100px,1fr))] gap-3">
           {visible.map((table) => (
             <li key={table.tableId}>
               <TableTile table={table} now={now} onTap={() => tap(table)} onMenu={() => setMenuFor(table)} />

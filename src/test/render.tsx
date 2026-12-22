@@ -5,7 +5,10 @@ import { MemoryRouter } from 'react-router';
 import { TooltipProvider } from '@/shared/components/ui/misc';
 
 /** Renders with a fresh query client (no retries) and a memory router, like the app's providers. */
-export function renderWithProviders(ui: ReactElement, { route = '/', ...options }: RenderOptions & { route?: string } = {}) {
+export function renderWithProviders(
+  ui: ReactElement,
+  { route = '/', ...options }: RenderOptions & { route?: string } = {},
+) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   const Wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>

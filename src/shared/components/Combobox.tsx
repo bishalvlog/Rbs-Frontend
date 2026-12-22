@@ -275,7 +275,7 @@ export function Combobox<T>({
         }}
         onKeyDown={onKeyDown}
         onBlur={() => setOpen(false)}
-        className="border-border focus-visible:border-primary focus-visible:ring-primary/20 disabled:bg-canvas rounded-input h-11 w-full border bg-white pr-10 pl-9 focus-visible:ring-2 focus-visible:outline-none"
+        className="border-border focus-visible:border-primary focus-visible:ring-primary/20 disabled:bg-canvas rounded-input h-10 w-full border bg-white pr-10 pl-9 focus-visible:ring-2 focus-visible:outline-none pointer-coarse:h-12"
       />
       {shortcut && (
         <kbd

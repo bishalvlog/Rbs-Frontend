@@ -18,14 +18,18 @@ export function showProblem(error: unknown, fallback?: string) {
   switch (p.status) {
     case 400: {
       const first = Object.values(p.errors ?? {})[0]?.[0];
-      toast.error(p.title === 'One or more validation errors occurred.' ? t('Please check the form') : p.title, { description: first ?? p.detail });
+      toast.error(p.title === 'One or more validation errors occurred.' ? t('Please check the form') : p.title, {
+        description: first ?? p.detail,
+      });
       return;
     }
     case 403:
       toast.error(t("You don't have permission"), { description: p.detail ?? p.permission });
       return;
     case 409:
-      toast.warning(t('This record was changed by someone else'), { description: t('It has been reloaded. Please check and try again.') });
+      toast.warning(t('This record was changed by someone else'), {
+        description: t('It has been reloaded. Please check and try again.'),
+      });
       return;
     case 423:
       toast.error(p.title, { description: p.detail });
@@ -50,5 +54,7 @@ export const notify = {
 
 export function Toaster() {
   // Expanded: stacked toasts stay fully legible instead of fading behind the newest one.
-  return <Sonner position="top-right" richColors closeButton expand visibleToasts={3} toastOptions={{ duration: 5000 }} />;
+  return (
+    <Sonner position="top-right" richColors closeButton expand visibleToasts={3} toastOptions={{ duration: 5000 }} />
+  );
 }

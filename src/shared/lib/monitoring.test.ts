@@ -33,6 +33,9 @@ describe('monitoring', () => {
     reportError({ status: 503, title: 'Down' });
     reportError('text failure');
     expect(scope.setTag).not.toHaveBeenCalled();
-    expect(captureException.mock.calls.map(([e]) => (e as Error).message)).toEqual(['Unexpected error', 'text failure']);
+    expect(captureException.mock.calls.map(([e]) => (e as Error).message)).toEqual([
+      'Unexpected error',
+      'text failure',
+    ]);
   });
 });

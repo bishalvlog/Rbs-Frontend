@@ -27,6 +27,8 @@ export const routes: RouteObject[] = [
   {
     element: <SessionGate />,
     errorElement: <RouteErrorPage />,
+    // shown for the instant the first lazy page chunk loads
+    hydrateFallbackElement: <div className="bg-canvas min-h-dvh" aria-busy />,
     children: [
       {
         element: <AuthLayout />,

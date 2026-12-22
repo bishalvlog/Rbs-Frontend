@@ -50,18 +50,11 @@ const ZOOM_STEP = 0.1;
  * for the server's limit, so what the user frames is exactly what every screen shows.
  */
 export function ImageCropDialog(props: ImageCropDialogProps) {
-  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const { file, title, output, onCancel } = props;
   return (
     <Dialog open={!!file} onOpenChange={(open) => !open && !busy && onCancel()}>
-      <DialogContent
-        title={title}
-        description={t(
-          'Drag to position the picture and zoom to choose what is shown. Only the area inside the frame is saved.',
-        )}
-        size={output.width > output.height ? 'xl' : 'md'}
-      >
+      <DialogContent title={title} size={output.width > output.height ? 'xl' : 'md'}>
         {/* a fresh editor per picture, so nothing from the previous one carries over */}
         {file && (
           <CropEditor

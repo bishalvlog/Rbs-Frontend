@@ -16,7 +16,7 @@ interface ContentProps extends Omit<ComponentProps<typeof D.Content>, 'title'> {
   sheet?: boolean;
 }
 
-const sizes = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-5xl' };
+const sizes = { sm: 'max-w-[400px]', md: 'max-w-[600px]', lg: 'max-w-[800px]', xl: 'max-w-5xl' };
 
 export function DialogContent({ title, description, size = 'md', sheet, className, children, ...props }: ContentProps) {
   const { t } = useTranslation();
