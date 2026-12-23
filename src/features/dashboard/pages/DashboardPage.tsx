@@ -91,7 +91,7 @@ export function Component() {
         <ErrorState problem={q.error} onRetry={() => void q.refetch()} />
       ) : (
         <>
-          <section aria-label={t('Key figures')} className="pos:grid-cols-4 grid grid-cols-2 gap-4">
+          <section aria-label={t('Key figures')} className="pos:grid-cols-3 grid grid-cols-2 gap-4">
             <StatCard
               label={t('Revenue')}
               value={<Money value={d.todaySales} />}
@@ -109,6 +109,12 @@ export function Component() {
               value={`${d.openTables} / ${d.totalTables}`}
               note={t('{{n}} open orders', { n: d.openOrders })}
             />
+            <StatCard
+              label={t('Total sales')}
+              value={<Money value={d.totalSales} />}
+              note={date === todayIso() ? t('All time') : t('Up to this date')}
+            />
+            <StatCard label={t('Active employees')} value={d.activeEmployees} />
           </section>
           <div className="pos:grid-cols-[2fr_1fr] grid gap-4">
             <Card>

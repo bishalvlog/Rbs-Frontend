@@ -4903,6 +4903,10 @@ export interface components {
             lowStock: components["schemas"]["LowStockDto"][];
             /** Format: double */
             yesterdaySales: number;
+            /** Format: double */
+            totalSales: number;
+            /** Format: int32 */
+            activeEmployees: number;
         };
         DiscountDto: {
             /** Format: int32 */
