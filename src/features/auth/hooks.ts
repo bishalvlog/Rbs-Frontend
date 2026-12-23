@@ -53,7 +53,14 @@ export const usePinUsers = (outletId: number | null) =>
     staleTime: 5 * 60_000,
   });
 
-export const useChangePassword = () => useMutation({ mutationFn: authApi.changePassword });
+/** The API refuses other calls until a temporary password is changed, so everything on screen is loaded again after it. */
+export function useChangePassword() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: authApi.changePassword,
+    onSuccess: () => void qc.invalidateQueries(),
+  });
+}
 export const useChangePin = () => useMutation({ mutationFn: authApi.changePin });
 
 /**

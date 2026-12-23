@@ -5,6 +5,7 @@ import { Outlet, useLocation, useNavigation } from 'react-router';
 import { OfflineBanner } from '@/shared/components/OfflineBanner';
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/cn';
+import { useAuthStore } from '@/stores/authStore';
 import { useUiStore } from '@/stores/uiStore';
 import { useTablesHub } from '../useTablesHub';
 import { SidebarBrand, SidebarUser } from './SidebarParts';
@@ -23,7 +24,8 @@ export function AppShell() {
   const [drawer, setDrawer] = useState(false);
   const navigation = useNavigation();
   const location = useLocation();
-  useTablesHub(true);
+  // the hub refuses users who still have to change a temporary password
+  useTablesHub(!useAuthStore((s) => s.user?.mustChangePassword));
   useGlobalHotkeys();
   const [seenPath, setSeenPath] = useState(location.pathname);
   if (location.pathname !== seenPath) {
